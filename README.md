@@ -27,14 +27,19 @@ Actualmente, el repositorio contiene la documentación inicial del proyecto, inc
 ```text
 ├── docs/
 │   ├── acta/
+│   ├── DADS/
+│   ├── DAS/
+│   ├── diagramas/
 │   └── srs/
-├── evidencias/
+├── modelos/
+│   ├── actividades/
+│   ├── casos_uso/
+│   └── contexto/
 └── README.md
 ```
 
 - **docs/acta/**: Acta de Inicio y Autorización del proyecto.
 - **docs/srs/**: Especificación de Requisitos de Software (SRS).
-- **evidencias/**: Evidencias de las actividades académicas realizadas.
 
 ## Estado del proyecto
 
