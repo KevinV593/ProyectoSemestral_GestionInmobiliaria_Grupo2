@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block scripts %}<script src="{% static 'acceso.js' %}" defer></script>{% endblock %}
+{% block estructura %}
+<main class="pantalla-acceso">
+  <div class="panel-acceso">
+    <img src="{% static 'imagenes/doma-acceso.png' %}" alt="" width="801" height="1080">
+  </div>
+  <section class="acceso" aria-labelledby="titulo-acceso">
+    <img class="marca-acceso" src="{% static 'imagenes/doma-logo.png' %}" alt="Doma" width="1028" height="315">
+    <h1 id="titulo-acceso" class="h2">Iniciar sesión</h1>
+    <p class="text-body-secondary mb-4">Accede a la plataforma de gestión inmobiliaria con tu cuenta.</p>
+    <form method="post" {% if form.errors %}class="acceso-invalido"{% endif %}>
+      {% csrf_token %}
+      {% if form.errors %}
+        <p class="alert alert-danger" role="alert">El correo o la contraseña son incorrectos.</p>
+      {% endif %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.username.id_for_label }}">Correo electrónico</label>
+        {{ form.username }}
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="{{ form.password.id_for_label }}">Contraseña</label>
+        <div class="input-group">
+          {{ form.password }}
+          <button hidden class="btn btn-outline-secondary" type="button" id="mostrar-clave"
+                  aria-controls="{{ form.password.id_for_label }}" aria-pressed="false">
+            Mostrar
+          </button>
+        </div>
+      </div>
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button class="btn btn-doma w-100" type="submit">Ingresar</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,160 @@
+:root {
+  --doma-principal: #663399;
+  --doma-enfasis: #4b0082;
+  --doma-lavanda: #f3eff7;
+  --bs-body-font-family: "DM Sans Variable", system-ui, sans-serif;
+}
+
+.marca-portal {
+  display: block;
+  width: 6.5rem;
+  height: auto;
+}
+
+.pantalla-acceso {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+}
+
+.panel-acceso,
+.portafolio-contenido {
+  background: var(--doma-lavanda);
+}
+
+.panel-acceso {
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+
+.panel-acceso img {
+  display: block;
+  width: auto;
+  max-width: min(100%, 32rem);
+  height: auto;
+  max-height: min(43rem, calc(100svh - 4rem));
+  object-fit: contain;
+  border-radius: 1rem;
+}
+
+.acceso {
+  align-self: center;
+  justify-self: center;
+  width: min(28rem, calc(100% - 3rem));
+  padding-block: 3rem;
+}
+
+.marca-acceso {
+  display: block;
+  width: min(13rem, 100%);
+  height: auto;
+  margin: 0 auto 2rem;
+}
+
+.acceso .form-control {
+  min-height: 3rem;
+}
+
+.acceso-invalido .form-control {
+  border-color: var(--bs-danger);
+}
+
+.portafolio {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  min-height: calc(100vh - 4.5rem);
+}
+
+.portafolio-menu {
+  padding-top: 1rem;
+  border-right: 1px solid var(--bs-border-color);
+}
+
+.portafolio-menu a {
+  display: block;
+  padding: .75rem 1.5rem;
+  border-inline-start: .25rem solid var(--doma-enfasis);
+  background: var(--doma-lavanda);
+  color: var(--doma-enfasis);
+  text-decoration: none;
+  font-weight: 650;
+}
+
+.portafolio-contenido {
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.filtro {
+  padding: .45rem 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 2rem;
+  background: white;
+  color: var(--bs-body-color);
+  text-decoration: none;
+}
+
+.filtro[aria-current],
+.estado-renta_fija {
+  background: var(--doma-enfasis);
+  color: white;
+}
+
+.inmuebles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+}
+
+.inmueble {
+  padding: 1.5rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: .85rem;
+  background: white;
+}
+
+.estado {
+  display: inline-block;
+  padding: .125rem .65rem;
+  border-radius: 2rem;
+  font-size: .85rem;
+}
+
+.estado-renta_temporal,
+.estado-anticresis {
+  background: var(--doma-principal);
+  color: white;
+}
+
+.estado-libre {
+  background: var(--doma-lavanda);
+  color: var(--doma-enfasis);
+}
+
+.estado-en_reparacion {
+  background: var(--bs-dark);
+  color: white;
+}
+
+.btn-doma {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--doma-enfasis);
+  --bs-btn-border-color: var(--doma-enfasis);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--doma-principal);
+  --bs-btn-hover-border-color: var(--doma-principal);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--doma-enfasis);
+  --bs-btn-focus-shadow-rgb: 102, 51, 153;
+}
+
+@media (max-width: 767px) {
+  .pantalla-acceso,
+  .portafolio {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-acceso {
+    display: none;
+  }
+}

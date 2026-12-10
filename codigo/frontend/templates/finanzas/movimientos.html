@@ -1,0 +1,70 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Movimientos{% endblock %}
+{% block zona %}
+<div class="d-flex flex-wrap justify-content-between gap-3 mb-4">
+  <div><h1 id="titulo-portafolio" class="h2">Movimientos</h1>{% if propiedad %}<p class="text-body-secondary mb-0">Propiedad activa: {{ propiedad }} · {{ propiedad.get_estado_display }}</p>{% endif %}</div>
+  {% if user.rol != "contador" and not periodo.cerrado_en %}
+    <div class="d-flex flex-wrap gap-2">
+      {% if perms.finanzas.add_movimiento %}<a data-dialogo-portal class="btn btn-doma" href="{% url 'finanzas:nuevo' %}">+ Registrar movimiento</a>{% endif %}
+      {% if perms.finanzas.add_informeexterno %}<a data-dialogo-portal class="btn btn-outline-secondary" href="{% url 'finanzas:informe' %}">Registrar informe externo</a>{% endif %}
+      {% if perms.finanzas.add_reservaexterna %}<a data-dialogo-portal class="btn btn-outline-secondary" href="{% url 'finanzas:reserva' %}">Registrar reserva</a>{% endif %}
+    </div>
+  {% endif %}
+</div>
+{% include "portal/filtro-periodo.html" %}
+{% if seleccionado %}
+  {% if periodo.cerrado_en %}<p class="alert alert-info">Período cerrado</p>{% endif %}
+  <dl class="portal-metricas portal-metrica-blanca mb-4">
+    <div class="portal-metrica"><dt>Total ingresos</dt><dd>USD {{ totales.ingresos|floatformat:"2g" }}</dd></div>
+    <div class="portal-metrica"><dt>Total egresos</dt><dd>USD {{ totales.egresos|floatformat:"2g" }}</dd></div>
+    <div class="portal-metrica portal-metrica-destacada"><dt>Balance del mes</dt><dd>USD {{ balance|floatformat:"2g" }}</dd></div>
+  </dl>
+  <article class="panel-gestion">
+    <h2 class="h5 mb-3">Movimientos · {{ mes|date:"F Y"|capfirst }}</h2>
+    <div class="table-responsive portal-tabla">
+    <table class="table mb-0">
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Concepto</th><th scope="col">Monto</th><th scope="col">Comprobante</th></tr></thead>
+      <tbody>
+      {% for movimiento in movimientos %}
+        <tr><td>{{ movimiento.fecha|date:"d/m/Y" }}</td><td><span class="estado estado-libre">{{ movimiento.get_tipo_display }}</span></td><td>{{ movimiento.concepto }}</td><td>USD {{ movimiento.monto|floatformat:"2g" }}</td><td>{% if movimiento.comprobante %}<a href="{% url 'finanzas:comprobante' movimiento.pk %}">Ver PDF</a>{% else %}Sin comprobante{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="5">Sin movimientos para este período.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </article>
+  {% if mostrar_informes %}
+    <h2 class="h5 mt-4">Informes de administradores externos</h2>
+    {% for informe in informes %}
+      <article class="panel-gestion mb-3">
+        <h3 class="h6">{{ informe.administrador }}</h3>
+        <p>Total informado USD {{ informe.monto_total|floatformat:"2g" }}</p>
+        <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#informe-{{ informe.pk }}">Ver informe</button>
+      </article>
+      <div class="modal fade" id="informe-{{ informe.pk }}" tabindex="-1" aria-labelledby="titulo-informe-{{ informe.pk }}" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+          <div class="modal-content">
+            <div class="modal-header"><h3 class="modal-title h5" id="titulo-informe-{{ informe.pk }}">Informe registrado</h3><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body">
+              <dl class="portal-datos portal-metrica mb-4">
+                <div><dt>Propiedad</dt><dd>{{ propiedad }}</dd></div>
+                <div><dt>Administrador externo</dt><dd>{{ informe.administrador }}</dd></div>
+                <div><dt>Período</dt><dd>{{ mes|date:"F Y"|capfirst }}</dd></div>
+                <div><dt>Monto informado</dt><dd>USD {{ informe.monto_total|floatformat:"2g" }}</dd></div>
+              </dl>
+              <h4 class="h6">Reservas ingresadas</h4>
+              <div class="table-responsive portal-tabla"><table class="table mb-0">
+                <thead><tr><th scope="col">Entrada</th><th scope="col">Salida</th><th scope="col">Plataforma</th><th scope="col">Monto</th></tr></thead>
+                <tbody>{% for reserva in informe.reservas.all %}
+                  <tr><td>{{ reserva.entrada|date:"d/m/Y" }}</td><td>{{ reserva.salida|date:"d/m/Y" }}</td><td>{{ reserva.plataforma }}</td><td>USD {{ reserva.monto|floatformat:"2g" }}</td></tr>
+                {% empty %}<tr><td colspan="4">Sin reservas registradas.</td></tr>{% endfor %}</tbody>
+              </table></div>
+              {% if informe.respaldo %}<a class="btn btn-outline-secondary mt-3" href="{% url 'finanzas:respaldo' informe.pk %}">Descargar respaldo PDF</a>{% endif %}
+            </div>
+            <div class="modal-footer"><button class="btn btn-doma" type="button" data-bs-dismiss="modal">Volver a movimientos</button></div>
+          </div>
+        </div>
+      </div>
+    {% empty %}<p>Sin informes para este período.</p>{% endfor %}
+  {% endif %}
+{% endif %}
+{% endblock %}

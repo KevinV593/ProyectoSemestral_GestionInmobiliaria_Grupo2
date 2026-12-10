@@ -1,0 +1,41 @@
+{% extends "portal/base.html" %}
+{% load static %}
+{% block titulo %}Nueva propiedad{% endblock %}
+{% block scripts %}
+  {{ block.super }}
+  <script src="{% static 'registro-propiedad-inventario.js' %}" defer></script>
+{% endblock %}
+{% block zona %}
+<section class="mx-auto col-xl-9">
+  <a href="{% url 'propiedades:listado' %}">← Volver a propiedades</a>
+  <h1 id="titulo-portafolio" class="h2 mt-3 mb-4">Nueva propiedad</h1>
+  <form method="post" enctype="multipart/form-data" class="panel-gestion" data-alta-propiedad>
+    {% csrf_token %}
+    <section data-paso-propiedad data-tiene-errores="{% if form.errors %}si{% endif %}">
+      <h2 class="h5 mb-3" tabindex="-1">{% if contrato_form %}1. {% endif %}Datos de la propiedad</h2>
+      {% include "portal/campos.html" %}
+    </section>
+    {% if contrato_form %}
+      <section data-paso-contrato data-tiene-errores="{% if contrato_form.errors %}si{% endif %}">
+        <h2 class="h5 mb-3" tabindex="-1">2. Contrato</h2>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" name="adjuntar_contrato" id="adjuntar-contrato"
+                 aria-controls="datos-contrato"{% if adjuntar_contrato %} checked{% endif %}>
+          <label class="form-check-label" for="adjuntar-contrato">Adjuntar contrato ahora</label>
+        </div>
+        <fieldset id="datos-contrato">
+          <legend class="visually-hidden">Datos del contrato</legend>
+          <p class="form-text" data-modalidad-heredada hidden>La modalidad se toma del primer paso. Puedes cambiarla desde «Atrás».</p>
+          {% include "portal/campos.html" with form=contrato_form %}
+        </fieldset>
+      </section>
+    {% endif %}
+    <div class="d-flex flex-wrap gap-2 border-top pt-3 mt-3">
+      <button type="button" class="btn btn-outline-secondary" data-anterior hidden>Atrás</button>
+      <button type="button" class="btn btn-doma" data-siguiente hidden>Continuar</button>
+      <button type="submit" class="btn btn-doma" data-guardar>Registrar propiedad</button>
+      <a class="btn btn-outline-secondary" href="{% url 'propiedades:listado' %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

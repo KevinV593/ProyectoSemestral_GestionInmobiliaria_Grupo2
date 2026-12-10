@@ -1,0 +1,67 @@
+{% extends "portal/base.html" %}
+{% block titulo %}{{ propiedad.nombre }}{% endblock %}
+{% block zona %}
+<a href="{% url 'propiedades:listado' %}" class="text-decoration-none">← Volver al listado</a>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 my-3">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <h1 id="titulo-portafolio" class="h2 mb-0">{{ propiedad.nombre }}</h1>
+    <span class="estado estado-{{ propiedad.estado }}">{{ propiedad.get_estado_display }}</span>
+  </div>
+  {% if perms.propiedades.change_propiedad %}<a class="btn btn-doma" href="{% url 'propiedades:editar' propiedad.pk %}">Editar propiedad</a>{% endif %}
+</div>
+<nav class="portal-pestanas mb-4" aria-label="Información de la propiedad">
+  <a href="?" {% if pestana == "general" %}aria-current="page"{% endif %}>Información general</a>
+  <a href="?pestana=modalidad" {% if pestana == "modalidad" %}aria-current="page"{% endif %}>Modalidad y titularidad</a>
+  <a href="?pestana=historial" {% if pestana == "historial" %}aria-current="page"{% endif %}>Historial</a>
+</nav>
+{% if pestana == "general" %}
+  <article class="panel-gestion">
+    <h2 class="h5 mb-4">Datos de la propiedad</h2>
+    <dl class="portal-datos">
+      <div><dt>Tipo de propiedad</dt><dd>{{ propiedad.tipo_propiedad }}</dd></div>
+      <div><dt>Superficie</dt><dd>{{ propiedad.superficie_m2 }} m²</dd></div>
+      <div><dt>Valor de adquisición</dt><dd>USD {{ propiedad.valor_adquisicion|floatformat:"2g" }}</dd></div>
+      <div><dt>Año de adquisición</dt><dd>{{ propiedad.anio_adquisicion|stringformat:"d" }}</dd></div>
+    </dl>
+    <hr><h3 class="h6">Infraestructura</h3>
+    <p>{{ propiedad.infraestructura|linebreaksbr }}</p>
+    <hr><h3 class="h6">Contrato vigente</h3>
+    {% if contrato_vigente %}
+      <dl class="portal-datos">
+        <div><dt>Contraparte</dt><dd>{{ contrato_vigente.contraparte }}</dd></div>
+        <div><dt>Modalidad</dt><dd>{{ contrato_vigente.get_modalidad_display }}</dd></div>
+        <div><dt>Vigencia</dt><dd>{{ contrato_vigente.inicio|date:"d/m/Y" }} – {{ contrato_vigente.fin|date:"d/m/Y"|default:"Sin fecha de fin" }}</dd></div>
+      </dl>
+    {% else %}<p class="mb-0">No hay contrato vigente.</p>{% endif %}
+  </article>
+{% elif pestana == "modalidad" %}
+  <article class="panel-gestion">
+    <h2 class="h5">Modalidad</h2>
+    <p>Estado actual: {{ propiedad.get_estado_display }}</p>
+    {% if perms.propiedades.change_propiedad %}<a data-dialogo-portal class="btn btn-doma" href="{% url 'propiedades:estado' propiedad.pk %}">Cambiar estado o modalidad</a>{% endif %}
+    <hr><h2 class="h5">Titularidad</h2>
+    {% if user.rol == "propietario" %}
+      <p class="mb-0">{{ user.get_full_name|default:user.email }} · Titular vigente</p>
+    {% elif perms.propiedades.view_titularidad %}
+      <ul>{% for titularidad in propiedad.titularidades.all %}{% if not titularidad.fecha_fin %}<li>{{ titularidad.propietario }}</li>{% endif %}{% empty %}<li>Sin titularidades registradas.</li>{% endfor %}</ul>
+    {% endif %}
+    {% if user.rol == "administrador" and perms.propiedades.add_titularidad %}<a class="btn btn-doma" href="{% url 'propiedades:titularidad' propiedad.pk %}">Registrar titularidad</a>{% endif %}
+  </article>
+{% else %}
+  <article class="panel-gestion">
+    <h2 class="h5">Historial de cambios</h2>
+    <div class="table-responsive portal-tabla">
+      <table class="table mb-0">
+        <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo de cambio</th><th scope="col">Valor anterior</th><th scope="col">Valor nuevo</th></tr></thead>
+        <tbody>{% for cambio in propiedad.historial_estado.all %}
+          <tr><td>{{ cambio.fecha|date:"d/m/Y H:i" }}</td><td>Estado o modalidad</td><td>{{ cambio.get_anterior_display }}</td><td>{{ cambio.get_nuevo_display }}</td></tr>
+        {% empty %}<tr><td colspan="4">Sin cambios de estado registrados.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    {% if user.rol == "administrador" and perms.propiedades.view_titularidad %}
+      <h3 class="h6 mt-4">Historial de titularidades</h3>
+      <ul>{% for titularidad in propiedad.titularidades.all %}<li>{{ titularidad.propietario }} · {{ titularidad.fecha_inicio|date:"d/m/Y" }} – {{ titularidad.fecha_fin|date:"d/m/Y"|default:"Vigente" }}</li>{% empty %}<li>Sin titularidades registradas.</li>{% endfor %}</ul>
+    {% endif %}
+  </article>
+{% endif %}
+{% endblock %}

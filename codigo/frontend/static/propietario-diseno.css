@@ -1,0 +1,82 @@
+.portafolio-propietario {
+  --portal-fondo: #f3eff7;
+  --portal-borde: #e5ddef;
+  --portal-texto: #25232a;
+}
+
+.portafolio-propietario .portafolio-contenido {
+  min-width: 0;
+  background: var(--portal-fondo);
+}
+
+.portafolio-propietario .portafolio-menu a {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  font-size: .925rem;
+}
+
+.portafolio-propietario .portafolio-menu a:not([aria-current]) { background: #fff; }
+.portafolio-propietario .panel-gestion { border-color: var(--portal-borde); }
+.portafolio-propietario h1 { letter-spacing: -.025em; }
+.portafolio-propietario .filtro { border-color: #dcd1e8; font-size: .875rem; }
+.portafolio-propietario .btn-outline-secondary { color: #663399; border-color: #dcd1e8; background: #fff; }
+.portafolio-propietario .btn-outline-secondary:hover { background: var(--portal-fondo); color: #4b0082; }
+
+.tarjeta-propiedad { display: flex; flex-direction: column; gap: 1rem; }
+.tarjeta-propiedad-cuerpo { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: .875rem; flex: 1; }
+.icono-propiedad {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: .7rem;
+  background: var(--portal-fondo, #f3eff7);
+  color: #663399;
+  font-size: 1.45rem;
+}
+.tarjeta-propiedad-datos { font-size: .875rem; }
+.tarjeta-propiedad-pie { border-top: 1px solid #eee9f2; padding-top: .8rem; }
+.tarjeta-propiedad-pie a { color: #4b0082; text-decoration: none; font-weight: 600; }
+.tarjeta-propiedad-pie a:hover { text-decoration: underline; }
+.portal-pestanas { display: flex; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--portal-borde, #e5ddef); }
+.portal-pestanas a, .portal-pestanas button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: .65rem .15rem;
+  text-decoration: none;
+  color: #514b5d;
+}
+.portal-pestanas .active, .portal-pestanas [aria-current] { color: #4b0082; border-color: currentColor; font-weight: 650; }
+.portal-tabla { border: 1px solid var(--portal-borde, #e5ddef); border-radius: .7rem; }
+.portal-tabla .table > :not(caption) > * > * { padding: .8rem clamp(.75rem, 2vw, 1.25rem); border-color: #ede7f3; }
+.portal-tabla thead th { --bs-table-bg: #f3eff7; font-weight: 600; }
+.portal-tabla tbody tr:last-child > * { border-bottom: 0; }
+.portal-metricas, .portal-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .875rem;
+  margin-bottom: 0;
+}
+.portal-metrica { padding: 1.1rem; border: 1px solid var(--portal-borde, #e5ddef); border-radius: .75rem; background: #f3eff7; }
+.portal-metrica-blanca .portal-metrica { background: white; }
+.portal-metricas dt, .portal-datos dt { color: #514b5d; font-size: .875rem; font-weight: 500; }
+.portal-metricas dd { font-size: clamp(1.05rem, 2vw, 1.5rem); font-weight: 700; margin: .35rem 0 0; }
+.portal-datos dd { font-weight: 600; margin-bottom: 0; }
+.portal-metrica-destacada dd { color: #663399; }
+.portal-dialogo { border: 1px solid #e5ddef; border-radius: .9rem; padding: 0; width: min(40rem, calc(100% - 2rem)); max-height: 90dvh; }
+.portal-dialogo::backdrop { background: #25232a80; }
+.portal-dialogo .panel-gestion { border: 0; }
+.portafolio-contenido > [data-formulario-portal] { max-width: 42rem; margin-inline: auto; }
+.portal-dialogo-cabecera { border-bottom: 1px solid #e5ddef; padding: 1.25rem 1.5rem; }
+.portal-dialogo-cabecera h2 { margin: 0; }
+.portal-dialogo-pie { border-top: 1px solid #e5ddef; padding-top: 1rem; }
+.portal-filtro-propiedad select { min-width: min(13rem, 100%); }
+@media (min-width: 1050px) {
+  .portafolio-propietario .inmuebles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 575px) {
+  .tarjeta-propiedad-cuerpo { grid-template-columns: 2.5rem minmax(0, 1fr); }
+  .icono-propiedad { width: 2.5rem; height: 2.5rem; }
+}

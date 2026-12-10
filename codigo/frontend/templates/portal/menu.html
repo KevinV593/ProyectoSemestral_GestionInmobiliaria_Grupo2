@@ -1,0 +1,20 @@
+<aside class="portafolio-menu">
+  <button class="btn btn-outline-secondary d-md-none portal-menu-boton collapsed"
+          type="button" data-bs-toggle="collapse" data-bs-target="#portal-menu"
+          aria-controls="portal-menu" aria-expanded="false">
+    Menú de secciones
+  </button>
+  <nav id="portal-menu" class="collapse d-md-block" aria-label="Secciones">
+    {% if user.rol != "contador" %}
+    <a href="{% url 'propiedades:listado' %}" {% if not seccion or seccion == "propiedades" %}aria-current="page"{% endif %}>
+      {% if user.rol == "administrador" %}Propiedades{% else %}Mis propiedades{% endif %}
+    </a>
+    {% if user.rol == "propietario" or perms.contratos.view_contrato %}<a href="{% url 'contratos:listado' %}" {% if seccion == "contratos" %}aria-current="page"{% endif %}>Contratos</a>{% endif %}
+    {% if user.rol == "propietario" or perms.inventario.view_inventario %}<a href="{% url 'inventario:listado' %}" {% if seccion == "inventario" %}aria-current="page"{% endif %}>Inventario</a>{% endif %}
+    {% endif %}
+    {% if user.rol == "contador" or user.rol == "propietario" or perms.finanzas.view_movimiento %}<a href="{% url 'finanzas:movimientos' %}" {% if seccion == "movimientos" %}aria-current="page"{% endif %}>Movimientos</a>{% endif %}
+    {% if user.rol == "contador" or user.rol == "propietario" or perms.finanzas.view_liquidacion %}<a href="{% url 'finanzas:comisiones' %}" {% if seccion == "comisiones" %}aria-current="page"{% endif %}>Comisiones</a>{% endif %}
+    {% if user.rol == "contador" or user.rol == "propietario" or perms.finanzas.view_periodo %}<a href="{% url 'reportes:mensual' %}" {% if seccion == "reportes" %}aria-current="page"{% endif %}>Reportes</a>{% endif %}
+    {% if user.rol == "administrador" and user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
+  </nav>
+</aside>

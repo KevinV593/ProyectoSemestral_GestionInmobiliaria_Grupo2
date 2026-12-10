@@ -1,0 +1,35 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} · Doma</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/dm-sans/index.css' %}">
+  <link rel="stylesheet" href="{% static 'doma-interfaz.css' %}">
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  {% block estructura %}
+  <header class="border-bottom">
+    <nav class="{% block clase_cabecera %}container{% endblock %} d-flex justify-content-between align-items-center py-3" aria-label="Principal">
+      <a href="{% url 'inicio' %}">
+        <img class="marca-portal" src="{% static 'imagenes/doma-logo.png' %}" alt="Doma" width="1028" height="315">
+      </a>
+      {% block cuenta_cabecera %}
+      {% if user.is_authenticated %}
+      <form method="post" action="{% url 'usuarios:salir' %}">
+        {% csrf_token %}
+        <button class="btn btn-outline-secondary" type="submit">Cerrar sesión</button>
+      </form>
+      {% endif %}
+      {% endblock %}
+    </nav>
+  </header>
+  <main class="{% block clase_contenido %}container py-5{% endblock %}">
+    {% block contenido %}{% endblock %}
+  </main>
+  {% endblock %}
+</body>
+</html>

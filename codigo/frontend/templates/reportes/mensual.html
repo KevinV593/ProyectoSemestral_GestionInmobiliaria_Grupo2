@@ -1,0 +1,42 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Reportes{% endblock %}
+{% block zona %}
+<div class="d-flex justify-content-between flex-wrap gap-3 mb-3">
+  <div><h1 id="titulo-portafolio" class="h2 mb-0">Reporte mensual</h1>{% if propiedad %}<p class="text-body-secondary mb-0">{{ propiedad }} · {{ propiedad.get_estado_display }}</p>{% endif %}</div>
+  <a class="btn btn-outline-secondary align-self-start" href="{% url 'reportes:consolidado' %}">Ver consolidado</a>
+</div>
+{% include "portal/filtro-periodo.html" %}
+{% if seleccionado %}
+  <article class="panel-gestion">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h2 class="h5 mb-1">Resumen · {{ mes|date:"F Y"|capfirst }}</h2>
+        <p class="text-body-secondary mb-0">{% if periodo.cerrado_en %}Disponible para consulta y descarga en solo lectura.{% else %}Cifras consolidadas para {{ propiedad }}.{% endif %}</p>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="estado estado-libre">{% if periodo.cerrado_en %}Cerrado el {{ periodo.cerrado_en|date:"d/m/Y" }}{% else %}Abierto{% endif %}</span>
+        {% if user.rol != "contador" %}
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Exportar</button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{% url 'reportes:exportar' 'pdf' %}?{{ consulta }}">Descargar PDF</a></li>
+            <li><a class="dropdown-item" href="{% url 'reportes:exportar' 'csv' %}?{{ consulta }}">Descargar CSV</a></li>
+            <li><a class="dropdown-item" href="{% url 'reportes:exportar' 'xlsx' %}?{{ consulta }}">Descargar Excel</a></li>
+          </ul>
+        </div>
+        {% if perms.finanzas.change_periodo and not periodo.cerrado_en %}
+          <a data-dialogo-portal class="btn btn-doma" href="{% url 'reportes:cerrar' %}?{{ consulta }}">Cerrar mes</a>
+        {% endif %}
+        {% endif %}
+      </div>
+    </header>
+    <hr class="my-4">
+    <dl class="portal-metricas">
+      <div class="portal-metrica"><dt>Ingresos</dt><dd>USD {{ totales.ingresos|floatformat:"2g" }}</dd></div>
+      <div class="portal-metrica"><dt>Egresos</dt><dd>USD {{ totales.egresos|floatformat:"2g" }}</dd></div>
+      <div class="portal-metrica"><dt>Comisión</dt><dd>USD {{ totales.comision|floatformat:"2g" }}</dd></div>
+      <div class="portal-metrica portal-metrica-destacada"><dt>Utilidad neta</dt><dd>USD {{ totales.utilidad|floatformat:"2g" }}</dd></div>
+    </dl>
+  </article>
+{% endif %}
+{% endblock %}

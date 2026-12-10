@@ -1,0 +1,5 @@
+<form method="get" class="portal-filtro-propiedad d-flex gap-2 flex-wrap align-items-end">
+  {% if pestana %}<input type="hidden" name="pestana" value="{{ pestana }}">{% endif %}
+  <div>{{ filtro.propiedad.label_tag }}{{ filtro.propiedad }}{{ filtro.propiedad.errors }}</div>
+  <button class="btn btn-outline-secondary" type="submit">Consultar</button>
+</form>

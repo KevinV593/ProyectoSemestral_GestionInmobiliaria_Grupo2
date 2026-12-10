@@ -1,0 +1,50 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Inventario{% endblock %}
+{% block zona %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div><h1 id="titulo-portafolio" class="h2">Inventario</h1>{% if propiedad %}<span class="estado estado-{{ propiedad.estado }}">{{ propiedad.get_estado_display }}</span>{% endif %}</div>
+  {% include "portal/filtro-inmueble.html" %}
+</div>
+<article class="panel-gestion">
+  <nav class="portal-pestanas mb-4" aria-label="Vistas de inventario">
+    <a href="?pestana=bienes{% if propiedad %}&amp;propiedad={{ propiedad.pk }}{% endif %}{% if zona %}&amp;zona={{ zona.pk }}{% endif %}" {% if pestana == "bienes" %}aria-current="page"{% endif %}>Cosas por zona</a>
+    {% if mostrar_incidencias %}<a href="?pestana=danos{% if propiedad %}&amp;propiedad={{ propiedad.pk }}{% endif %}{% if zona %}&amp;zona={{ zona.pk }}{% endif %}" {% if pestana == "danos" %}aria-current="page"{% endif %}>Daños registrados</a>{% endif %}
+  </nav>
+  <div class="d-flex flex-wrap gap-2 align-items-end mb-4">
+    {% if inventario_amoblado and pestana == "bienes" %}
+      <p class="w-100 mb-2"><strong>Inventario de entrega amoblada.</strong> Agrega primero una zona y luego registra las cosas que contiene.</p>
+    {% endif %}
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-end">
+      <input type="hidden" name="pestana" value="{{ pestana }}">
+      {% if propiedad %}<input type="hidden" name="propiedad" value="{{ propiedad.pk }}">{% endif %}
+      <div><label for="zona">Zona</label><select name="zona" id="zona" class="form-select">
+        <option value="">Todas las zonas</option>
+        {% for opcion in zonas %}<option value="{{ opcion.pk }}"{% if opcion.pk == zona.pk %} selected{% endif %}>{% if propiedad %}{{ opcion.nombre }}{% else %}{{ opcion }}{% endif %}</option>{% endfor %}
+      </select></div>
+      <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
+    </form>
+    {% if pestana == "bienes" %}
+      {% if perms.inventario.add_bien or agregar_bien_amoblado %}<a data-dialogo-portal href="{% url 'inventario:bien' %}{% if inventario_amoblado %}?inventario={{ inventario_amoblado.pk }}{% endif %}" class="btn btn-doma">+ Agregar cosa</a>{% endif %}
+      {% if perms.inventario.add_inventario %}<a data-dialogo-portal href="{% url 'inventario:nuevo' %}" class="btn btn-outline-secondary">Nuevo inventario</a>{% endif %}
+      {% if perms.inventario.add_zona or agregar_zona_amoblada %}<a data-dialogo-portal href="{% url 'inventario:zona' %}{% if inventario_amoblado %}?inventario={{ inventario_amoblado.pk }}{% endif %}" class="btn btn-outline-secondary">Agregar zona</a>{% endif %}
+    {% elif mostrar_incidencias and perms.inventario.add_incidencia %}
+      <a data-dialogo-portal href="{% url 'inventario:incidencia' %}" class="btn btn-doma">+ Registrar daño</a>
+    {% endif %}
+  </div>
+  {% if pestana == "danos" and mostrar_incidencias %}
+    <div class="table-responsive portal-tabla"><table class="table mb-0">
+      <thead><tr><th scope="col">Propiedad</th><th scope="col">Zona</th><th scope="col">Cosa afectada</th><th scope="col">Descripción</th><th scope="col">Responsable</th><th scope="col">Monto</th><th scope="col">Factura</th></tr></thead>
+      <tbody>{% for incidencia in incidencias %}
+        <tr><td>{{ incidencia.propiedad }}</td><td>{{ incidencia.bien.zona.nombre|default:"—" }}</td><td>{{ incidencia.bien.nombre|default:"—" }}</td><td>{{ incidencia.descripcion }}</td><td>{{ incidencia.responsable|default:"—" }}</td><td>{% if incidencia.monto != None %}USD {{ incidencia.monto|floatformat:"2g" }}{% else %}—{% endif %}</td><td>{% if incidencia.factura %}<a href="{% url 'inventario:factura' incidencia.pk %}">Ver factura</a>{% else %}—{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="7">Sin daños registrados.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    <div class="table-responsive portal-tabla"><table class="table mb-0">
+      <thead><tr><th scope="col">Propiedad</th><th scope="col">Zona</th><th scope="col">Cosa</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Estado</th></tr></thead>
+      <tbody>{% for bien in bienes %}
+        <tr><td>{{ bien.zona.inventario.propiedad }}</td><td>{{ bien.zona.nombre }}</td><th scope="row">{{ bien.nombre }}</th><td>{{ bien.cantidad }}</td><td>USD {{ bien.precio|floatformat:"2g" }}</td><td><span class="estado estado-libre">{{ bien.estado }}</span></td></tr>
+      {% empty %}<tr><td colspan="6">Sin cosas registradas en esta selección.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  {% endif %}
+</article>
+{% endblock %}
