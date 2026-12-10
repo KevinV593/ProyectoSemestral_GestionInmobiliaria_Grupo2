@@ -5,7 +5,7 @@
   <header class="portal-dialogo-cabecera d-flex justify-content-between align-items-center gap-3">
     <h1 id="titulo-portafolio" class="h5 mb-0">{{ encabezado }}</h1>
   </header>
-  <form method="post" action="{{ request.path }}" enctype="multipart/form-data" class="panel-gestion"{% if revisar_contrato and user.rol == "propietario" %} data-revisar-contrato{% endif %}>
+  <form method="post" action="{{ request.get_full_path }}" enctype="multipart/form-data" class="panel-gestion"{% if revisar_contrato and user.rol == "propietario" %} data-revisar-contrato{% endif %}>
     {% csrf_token %}
     {% if cierre_resumen %}
       <dl class="portal-datos portal-metrica mb-3">
@@ -19,11 +19,18 @@
       <input type="hidden" name="{{ form.mes.html_name }}" value="{{ cierre_mes|date:'Y-m' }}">{{ form.mes.errors }}
       <input type="hidden" name="{{ form.confirmar.html_name }}" value="on">
     {% else %}
+      {% if confirmar_eliminacion %}<p>¿Quieres eliminar {{ confirmar_eliminacion.nombre }} de la zona {{ confirmar_eliminacion.zona.nombre }}?</p>{% endif %}
+      {% if confirmar_eliminar_movimiento %}<p>¿Quieres eliminar el movimiento «{{ confirmar_eliminar_movimiento.concepto }}» del {{ confirmar_eliminar_movimiento.fecha|date:"d/m/Y" }} por USD {{ confirmar_eliminar_movimiento.monto|floatformat:"2g" }}?</p>{% endif %}
       {% include "portal/campos.html" %}
+      {% if form.nombres_cosas %}
+        <datalist id="nombres-cosas">
+          {% for nombre in form.nombres_cosas %}<option value="{{ nombre }}"></option>{% endfor %}
+        </datalist>
+      {% endif %}
     {% endif %}
     <div class="portal-dialogo-pie d-flex justify-content-end gap-2">
       <a data-cancelar class="btn btn-outline-secondary" href="{{ volver }}">Cancelar</a>
-      <button class="btn btn-doma" type="submit">{% if encabezado == "Cerrar período mensual" %}Confirmar cierre{% else %}Guardar{% endif %}</button>
+      <button class="btn {% if confirmar_eliminacion or confirmar_eliminar_movimiento %}btn-danger{% else %}btn-doma{% endif %}" type="submit">{% if confirmar_eliminacion or confirmar_eliminar_movimiento %}Confirmar eliminación{% elif encabezado == "Cerrar período mensual" %}Confirmar cierre{% else %}Guardar{% endif %}</button>
     </div>
   </form>
 </article>

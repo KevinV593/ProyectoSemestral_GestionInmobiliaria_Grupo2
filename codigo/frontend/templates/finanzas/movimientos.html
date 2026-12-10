@@ -5,7 +5,7 @@
   <div><h1 id="titulo-portafolio" class="h2">Movimientos</h1>{% if propiedad %}<p class="text-body-secondary mb-0">Propiedad activa: {{ propiedad }} · {{ propiedad.get_estado_display }}</p>{% endif %}</div>
   {% if user.rol != "contador" and not periodo.cerrado_en %}
     <div class="d-flex flex-wrap gap-2">
-      {% if perms.finanzas.add_movimiento %}<a data-dialogo-portal class="btn btn-doma" href="{% url 'finanzas:nuevo' %}">+ Registrar movimiento</a>{% endif %}
+      {% if user.rol == "propietario" or perms.finanzas.add_movimiento %}<a data-dialogo-portal class="btn btn-doma" href="{% url 'finanzas:nuevo' %}">+ Registrar movimiento</a>{% endif %}
       {% if perms.finanzas.add_informeexterno %}<a data-dialogo-portal class="btn btn-outline-secondary" href="{% url 'finanzas:informe' %}">Registrar informe externo</a>{% endif %}
       {% if perms.finanzas.add_reservaexterna %}<a data-dialogo-portal class="btn btn-outline-secondary" href="{% url 'finanzas:reserva' %}">Registrar reserva</a>{% endif %}
     </div>
@@ -23,11 +23,18 @@
     <h2 class="h5 mb-3">Movimientos · {{ mes|date:"F Y"|capfirst }}</h2>
     <div class="table-responsive portal-tabla">
     <table class="table mb-0">
-      <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Concepto</th><th scope="col">Monto</th><th scope="col">Comprobante</th></tr></thead>
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Concepto</th><th scope="col">Monto</th><th scope="col">Comprobante</th><th scope="col">Acciones</th></tr></thead>
       <tbody>
       {% for movimiento in movimientos %}
-        <tr><td>{{ movimiento.fecha|date:"d/m/Y" }}</td><td><span class="estado estado-libre">{{ movimiento.get_tipo_display }}</span></td><td>{{ movimiento.concepto }}</td><td>USD {{ movimiento.monto|floatformat:"2g" }}</td><td>{% if movimiento.comprobante %}<a href="{% url 'finanzas:comprobante' movimiento.pk %}">Ver PDF</a>{% else %}Sin comprobante{% endif %}</td></tr>
-      {% empty %}<tr><td colspan="5">Sin movimientos para este período.</td></tr>{% endfor %}
+        <tr><td>{{ movimiento.fecha|date:"d/m/Y" }}</td><td><span class="estado estado-libre">{{ movimiento.get_tipo_display }}</span></td><td>{{ movimiento.concepto }}</td><td>USD {{ movimiento.monto|floatformat:"2g" }}</td><td>{% if movimiento.comprobante %}<a href="{% url 'finanzas:comprobante' movimiento.pk %}">Ver PDF</a>{% else %}Sin comprobante{% endif %}</td>
+          <td class="text-nowrap">
+            {% if user.rol != "contador" and not periodo.cerrado_en %}
+              {% if user.rol == "propietario" or perms.finanzas.change_movimiento %}<a data-dialogo-portal class="btn btn-sm btn-outline-secondary" href="{% url 'finanzas:editar' movimiento.pk %}">Editar</a>{% endif %}
+              {% if user.rol == "propietario" or perms.finanzas.delete_movimiento %}<a data-dialogo-portal class="btn btn-sm btn-outline-danger" href="{% url 'finanzas:eliminar' movimiento.pk %}">Eliminar</a>{% endif %}
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="6">Sin movimientos para este período.</td></tr>{% endfor %}
       </tbody>
     </table>
     </div>

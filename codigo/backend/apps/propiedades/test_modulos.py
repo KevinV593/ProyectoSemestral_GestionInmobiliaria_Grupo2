@@ -135,9 +135,6 @@ class ModulosAdministradorTests(TestCase):
             self.assertTrue(b"".join(descarga.streaming_content).startswith(b"%PDF"))
 
     def test_propietario_autorizado_solo_opera_sobre_su_inmueble(self):
-        self.propietario.user_permissions.add(
-            Permission.objects.get(content_type__app_label="finanzas", codename="add_movimiento"),
-        )
         self.client.force_login(self.propietario)
         alta = reverse("finanzas:nuevo")
         datos = {"fecha": "2026-12-08", "tipo": "ingreso", "concepto": "Canon", "monto": "800.00"}
@@ -158,6 +155,42 @@ class ModulosAdministradorTests(TestCase):
         nueva = Propiedad.objects.get(nombre="Alta del propietario")
         self.assertRedirects(respuesta, reverse("propiedades:detalle", args=[nueva.pk]))
         self.assertEqual(nueva.titularidades.get().propietario, self.propietario)
+
+    def test_editar_y_eliminar_movimientos_respeta_titularidad_y_cierre(self):
+        alta = reverse("finanzas:nuevo")
+        datos = {"fecha": "2026-12-08", "tipo": "ingreso", "concepto": "Canon", "monto": "800"}
+        for inmueble in (self.propiedad, self.inmueble_propio):
+            self.assertEqual(self.client.post(alta, datos | {"propiedad": inmueble.pk}).status_code, 302)
+        propio = Movimiento.objects.get(periodo__propiedad=self.inmueble_propio)
+        ajeno = Movimiento.objects.get(periodo__propiedad=self.propiedad)
+        self.client.force_login(self.propietario)
+        editar = reverse("finanzas:editar", args=[propio.pk])
+        eliminar = reverse("finanzas:eliminar", args=[propio.pk])
+        self.assertEqual(self.client.post(reverse("finanzas:editar", args=[ajeno.pk]), datos).status_code, 404)
+        self.assertEqual(self.client.post(editar, datos | {"monto": "900"}).status_code, 302)
+        propio.refresh_from_db()
+        self.assertEqual(propio.monto, Decimal("900"))
+        self.assertContains(self.client.get(eliminar), "Confirmar eliminación")
+        self.assertTrue(Movimiento.objects.filter(pk=propio.pk).exists())
+        self.assertEqual(self.client.post(eliminar).status_code, 302)
+        self.assertFalse(Movimiento.objects.filter(pk=propio.pk).exists())
+        self.assertEqual(self.client.post(alta, datos | {
+            "propiedad": self.inmueble_propio.pk, "monto": "900",
+        }).status_code, 302)
+        propio = Movimiento.objects.get(periodo__propiedad=self.inmueble_propio)
+        editar = reverse("finanzas:editar", args=[propio.pk])
+        eliminar = reverse("finanzas:eliminar", args=[propio.pk])
+
+        from apps.finanzas.services import cerrar_periodo
+
+        cerrar_periodo(self.inmueble_propio, propio.periodo.mes, self.admin)
+        for ruta in (editar, eliminar):
+            self.assertContains(self.client.post(ruta, datos), "El período está cerrado.")
+        self.assertEqual(Movimiento.objects.get(pk=propio.pk).monto, Decimal("900"))
+
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(reverse("finanzas:eliminar", args=[ajeno.pk])).status_code, 302)
+        self.assertFalse(Movimiento.objects.filter(pk=ajeno.pk).exists())
 
     def test_alta_del_propietario_guarda_propiedad_y_contrato_juntos(self):
         # La cuenta del propietario no necesita permisos adicionales para estas dos altas.
@@ -222,6 +255,20 @@ class ModulosAdministradorTests(TestCase):
             respuesta = self.client.post(alta_cosa, datos_cosa | {"estado": "Bueno"})
             self.assertRedirects(respuesta, destino)
             self.assertContains(self.client.get(destino), "Sofá")
+            self.assertContains(self.client.get(destino), "Confirmar registro")
+            self.assertContains(self.client.get(alta_cosa), 'list="nombres-cosas"')
+            cosa = Bien.objects.get(zona=zona)
+            editar = reverse("inventario:editar_bien", args=[cosa.pk])
+            eliminar = reverse("inventario:eliminar_bien", args=[cosa.pk])
+            self.assertRedirects(
+                self.client.post(editar, datos_cosa | {"cantidad": 2, "estado": "Regular"}), destino,
+            )
+            cosa.refresh_from_db()
+            self.assertEqual((cosa.cantidad, cosa.estado), (2, "Regular"))
+            self.assertContains(self.client.get(eliminar), "Confirmar eliminación")
+            self.assertTrue(Bien.objects.filter(pk=cosa.pk).exists())
+            self.assertRedirects(self.client.post(eliminar), destino)
+            self.assertFalse(Bien.objects.filter(pk=cosa.pk).exists())
 
             alta_contrato = reverse("contratos:nuevo")
             datos_contrato = {"modalidad": "renta_fija", "contraparte": "Inquilino ficticio", "inicio": "2026-12-01"}

@@ -3,6 +3,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Sum
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from apps.propiedades.documentos import guardar_con_pdf
@@ -42,6 +43,28 @@ def resumen(periodo):
 def registrar_movimiento(propiedad, **datos):
     periodo = periodo_abierto(propiedad, datos["fecha"])
     return guardar_con_pdf(Movimiento(periodo=periodo, **datos), "comprobante")
+
+
+@transaction.atomic
+def editar_movimiento(movimiento, datos, comprobante):
+    propiedad = movimiento.periodo.propiedad
+    periodo = periodo_abierto(propiedad, movimiento.periodo.mes)
+    actual = get_object_or_404(periodo.movimientos.select_for_update(), pk=movimiento.pk)
+    destino = periodo_abierto(propiedad, datos["fecha"])
+    for campo in ("fecha", "tipo", "concepto", "monto"):
+        setattr(actual, campo, datos[campo])
+    actual.periodo = destino
+    if comprobante:
+        actual.comprobante = comprobante
+    actual.save()
+    return destino
+
+
+@transaction.atomic
+def eliminar_movimiento(movimiento):
+    periodo = periodo_abierto(movimiento.periodo.propiedad, movimiento.periodo.mes)
+    get_object_or_404(periodo.movimientos.select_for_update(), pk=movimiento.pk).delete()
+    return periodo
 
 
 @transaction.atomic

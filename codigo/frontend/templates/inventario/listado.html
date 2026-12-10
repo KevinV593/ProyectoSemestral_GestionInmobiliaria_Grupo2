@@ -7,8 +7,8 @@
 </div>
 <article class="panel-gestion">
   <nav class="portal-pestanas mb-4" aria-label="Vistas de inventario">
-    <a href="?pestana=bienes{% if propiedad %}&amp;propiedad={{ propiedad.pk }}{% endif %}{% if zona %}&amp;zona={{ zona.pk }}{% endif %}" {% if pestana == "bienes" %}aria-current="page"{% endif %}>Cosas por zona</a>
-    {% if mostrar_incidencias %}<a href="?pestana=danos{% if propiedad %}&amp;propiedad={{ propiedad.pk }}{% endif %}{% if zona %}&amp;zona={{ zona.pk }}{% endif %}" {% if pestana == "danos" %}aria-current="page"{% endif %}>Daños registrados</a>{% endif %}
+    <a href="?pestana=bienes{% if propiedad %}&amp;propiedad={{ propiedad.pk }}{% endif %}{% if confirmar_registro %}&amp;inventario={{ inventario_amoblado.pk }}{% endif %}{% if zona %}&amp;zona={{ zona.pk }}{% endif %}" {% if pestana == "bienes" %}aria-current="page"{% endif %}>Cosas por zona</a>
+    {% if mostrar_incidencias %}<a href="?pestana=danos{% if propiedad %}&amp;propiedad={{ propiedad.pk }}{% endif %}{% if confirmar_registro %}&amp;inventario={{ inventario_amoblado.pk }}{% endif %}{% if zona %}&amp;zona={{ zona.pk }}{% endif %}" {% if pestana == "danos" %}aria-current="page"{% endif %}>Daños registrados</a>{% endif %}
   </nav>
   <div class="d-flex flex-wrap gap-2 align-items-end mb-4">
     {% if inventario_amoblado and pestana == "bienes" %}
@@ -16,6 +16,7 @@
     {% endif %}
     <form method="get" class="d-flex flex-wrap gap-2 align-items-end">
       <input type="hidden" name="pestana" value="{{ pestana }}">
+      {% if confirmar_registro %}<input type="hidden" name="inventario" value="{{ inventario_amoblado.pk }}">{% endif %}
       {% if propiedad %}<input type="hidden" name="propiedad" value="{{ propiedad.pk }}">{% endif %}
       <div><label for="zona">Zona</label><select name="zona" id="zona" class="form-select">
         <option value="">Todas las zonas</option>
@@ -40,11 +41,25 @@
     </table></div>
   {% else %}
     <div class="table-responsive portal-tabla"><table class="table mb-0">
-      <thead><tr><th scope="col">Propiedad</th><th scope="col">Zona</th><th scope="col">Cosa</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Estado</th></tr></thead>
+      <thead><tr><th scope="col">Propiedad</th><th scope="col">Zona</th><th scope="col">Cosa</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
       <tbody>{% for bien in bienes %}
-        <tr><td>{{ bien.zona.inventario.propiedad }}</td><td>{{ bien.zona.nombre }}</td><th scope="row">{{ bien.nombre }}</th><td>{{ bien.cantidad }}</td><td>USD {{ bien.precio|floatformat:"2g" }}</td><td><span class="estado estado-libre">{{ bien.estado }}</span></td></tr>
-      {% empty %}<tr><td colspan="6">Sin cosas registradas en esta selección.</td></tr>{% endfor %}</tbody>
+        <tr><td>{{ bien.zona.inventario.propiedad }}</td><td>{{ bien.zona.nombre }}</td><th scope="row">{{ bien.nombre }}</th><td>{{ bien.cantidad }}</td><td>USD {{ bien.precio|floatformat:"2g" }}</td><td><span class="estado estado-libre">{{ bien.estado }}</span></td>
+          <td class="text-nowrap">
+            {% if perms.inventario.change_bien or user.rol == "propietario" and bien.zona.inventario.contrato.amoblado %}
+              <a data-dialogo-portal href="{% url 'inventario:editar_bien' bien.pk %}" class="btn btn-sm btn-outline-secondary">Editar</a>
+            {% endif %}
+            {% if perms.inventario.delete_bien or user.rol == "propietario" and bien.zona.inventario.contrato.amoblado %}
+              <a data-dialogo-portal href="{% url 'inventario:eliminar_bien' bien.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="7">Sin cosas registradas en esta selección.</td></tr>{% endfor %}</tbody>
     </table></div>
+  {% endif %}
+  {% if confirmar_registro %}
+    <div class="d-flex justify-content-end mt-4">
+      <a class="btn btn-doma" href="{% url 'propiedades:detalle' propiedad.pk %}">Confirmar registro</a>
+    </div>
   {% endif %}
 </article>
 {% endblock %}

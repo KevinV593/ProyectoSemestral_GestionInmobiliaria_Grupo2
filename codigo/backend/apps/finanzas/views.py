@@ -1,18 +1,20 @@
 from urllib.parse import urlencode
 
+from django import forms
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.views.generic import TemplateView
+from django.utils.functional import cached_property
 
 from apps.propiedades.portal import ConsultaFinancieraMixin, OperacionPortafolioView, OperacionView
 from .forms import (
     CalcularComisionForm, ConfiguracionComisionForm, InformeExternoForm,
-    MovimientoForm, ReservaExternaForm, SeleccionPeriodoForm,
+    EditarMovimientoForm, MovimientoForm, ReservaExternaForm, SeleccionPeriodoForm,
 )
 from .models import ConfiguracionComision, InformeExterno, Liquidacion, Movimiento, Periodo
 from .services import (
-    calcular_comision, configurar_comision, registrar_informe, registrar_movimiento,
+    calcular_comision, configurar_comision, editar_movimiento, eliminar_movimiento, registrar_informe, registrar_movimiento,
     registrar_reserva, resumen,
 )
 
@@ -49,6 +51,7 @@ class MovimientosView(ConsultaFinancieraMixin, TemplateView):
 
 class NuevoMovimientoView(OperacionPortafolioView):
     permiso = "finanzas.add_movimiento"
+    alta_propietario = True
     form_class = MovimientoForm
     seccion = "movimientos"
     titulo = "Registrar movimiento"
@@ -57,6 +60,52 @@ class NuevoMovimientoView(OperacionPortafolioView):
     def guardar(self, datos):
         movimiento = registrar_movimiento(**datos)
         return url_periodo("finanzas:movimientos", movimiento.periodo)
+
+
+class CambioMovimientoView(OperacionPortafolioView):
+    seccion = "movimientos"
+    alta_propietario = True
+
+    @cached_property
+    def movimiento(self):
+        return get_object_or_404(
+            Movimiento.objects.select_related("periodo__propiedad"),
+            pk=self.kwargs["pk"], periodo__propiedad__in=self.inmuebles(),
+        )
+
+    def propiedades_de_operacion(self, datos):
+        yield self.movimiento.periodo.propiedad_id
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["volver"] = url_periodo("finanzas:movimientos", self.movimiento.periodo)
+        return contexto
+
+
+class EditarMovimientoView(CambioMovimientoView):
+    permiso = "finanzas.change_movimiento"
+    titulo = "Editar movimiento"
+    form_class = EditarMovimientoForm
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "instance": self.movimiento}
+
+    def guardar(self, datos):
+        periodo = editar_movimiento(self.movimiento, datos, self.request.FILES.get("comprobante"))
+        return url_periodo("finanzas:movimientos", periodo)
+
+
+class EliminarMovimientoView(CambioMovimientoView):
+    permiso = "finanzas.delete_movimiento"
+    titulo = "Eliminar movimiento"
+    form_class = forms.Form
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(confirmar_eliminar_movimiento=self.movimiento, **kwargs)
+
+    def guardar(self, datos):
+        periodo = eliminar_movimiento(self.movimiento)
+        return url_periodo("finanzas:movimientos", periodo)
 
 
 class DescargarComprobanteView(ConsultaFinancieraMixin, TemplateView):
