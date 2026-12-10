@@ -29,6 +29,14 @@ class BienForm(FormularioPortalMixin, forms.ModelForm):
         choices=(("", "Selecciona un estado"), ("Bueno", "Bueno"), ("Regular", "Regular"), ("Malo", "Malo")),
     )
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["nombre"].widget.attrs["list"] = "nombres-cosas"
+        estado = self.instance.estado
+        opciones = self.fields["estado"].choices
+        if self.instance.pk and estado and estado not in dict(opciones):
+            self.fields["estado"].choices = [*opciones, (estado, estado)]
+
     class Meta:
         model = Bien
         fields = ("zona", "nombre", "precio", "cantidad", "estado")

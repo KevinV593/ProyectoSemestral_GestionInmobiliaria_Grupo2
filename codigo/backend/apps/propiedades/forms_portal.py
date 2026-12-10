@@ -14,7 +14,8 @@ class FormularioPortalMixin:
             else:
                 campo.widget.attrs["class"] = "form-control"
                 if isinstance(campo.widget, forms.DateInput):
-                    campo.widget.input_type = campo.widget.attrs.pop("type", "date")
+                    if campo.widget.input_type == "text":
+                        campo.widget.input_type = "date"
                     if campo.widget.input_type == "date" and campo.widget.format is None:
                         campo.widget.format = "%Y-%m-%d"
 

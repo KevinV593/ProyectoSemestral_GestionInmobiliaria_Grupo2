@@ -27,6 +27,14 @@ class MovimientoForm(FormularioPortalMixin, forms.ModelForm):
         widgets = {"fecha": forms.DateInput()}
 
 
+class EditarMovimientoForm(MovimientoForm):
+    propiedad = None
+
+    class Meta(MovimientoForm.Meta):
+        fields = ("fecha", "tipo", "concepto", "monto", "comprobante")
+        widgets = {"fecha": forms.DateInput(), "comprobante": forms.FileInput()}
+
+
 class ConfiguracionComisionForm(FormularioPortalMixin, forms.Form):
     propiedad = forms.ModelChoiceField(queryset=Propiedad.objects.all())
     porcentaje = forms.TypedChoiceField(choices=ConfiguracionComision._meta.get_field("porcentaje").choices, coerce=Decimal)
