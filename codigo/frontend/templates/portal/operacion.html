@@ -1,0 +1,30 @@
+{% extends "portal/base.html" %}
+{% block titulo %}{{ encabezado }}{% endblock %}
+{% block zona %}
+<article data-formulario-portal class="bg-white rounded-3">
+  <header class="portal-dialogo-cabecera d-flex justify-content-between align-items-center gap-3">
+    <h1 id="titulo-portafolio" class="h5 mb-0">{{ encabezado }}</h1>
+  </header>
+  <form method="post" action="{{ request.path }}" enctype="multipart/form-data" class="panel-gestion"{% if revisar_contrato and user.rol == "propietario" %} data-revisar-contrato{% endif %}>
+    {% csrf_token %}
+    {% if cierre_resumen %}
+      <dl class="portal-datos portal-metrica mb-3">
+        <div><dt>Propiedad</dt><dd>{{ cierre_propiedad }}</dd></div>
+        <div><dt>Período</dt><dd>{{ cierre_mes|date:"F Y"|capfirst }}</dd></div>
+        <div><dt>Utilidad neta</dt><dd>USD {{ cierre_resumen.utilidad|floatformat:"2g" }}</dd></div>
+      </dl>
+      <p class="alert alert-light">Al cerrar el mes, los movimientos de este período quedarán disponibles solo para consulta.</p>
+      {{ form.non_field_errors }}
+      {{ form.propiedad.as_hidden }}{{ form.propiedad.errors }}
+      <input type="hidden" name="{{ form.mes.html_name }}" value="{{ cierre_mes|date:'Y-m' }}">{{ form.mes.errors }}
+      <input type="hidden" name="{{ form.confirmar.html_name }}" value="on">
+    {% else %}
+      {% include "portal/campos.html" %}
+    {% endif %}
+    <div class="portal-dialogo-pie d-flex justify-content-end gap-2">
+      <a data-cancelar class="btn btn-outline-secondary" href="{{ volver }}">Cancelar</a>
+      <button class="btn btn-doma" type="submit">{% if encabezado == "Cerrar período mensual" %}Confirmar cierre{% else %}Guardar{% endif %}</button>
+    </div>
+  </form>
+</article>
+{% endblock %}

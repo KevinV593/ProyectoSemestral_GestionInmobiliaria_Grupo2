@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% block scripts %}
+  <link rel="stylesheet" href="{% static 'portal-responsive.css' %}">
+  <link rel="stylesheet" href="{% static 'propietario-diseno.css' %}">
+  {% if user.rol == "propietario" %}
+    <script src="{% static 'propietario-dialogos.js' %}" defer></script>
+  {% endif %}
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
+{% endblock %}
+{% block clase_cabecera %}cabecera-propiedades{% endblock %}
+{% block cuenta_cabecera %}
+  {% with nombre=user.get_full_name|default:user.email %}
+  <div class="cuenta-propietario">
+    <span class="cuenta-avatar" aria-hidden="true">{{ nombre|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+    <div class="cuenta-identidad">
+      <strong>{{ nombre }}</strong>
+      <span>{% if user.rol == "administrador" %}Administrador del sistema{% else %}{{ user.get_rol_display }}{% endif %}</span>
+    </div>
+    <form method="post" action="{% url 'usuarios:salir' %}">
+      {% csrf_token %}
+      <button class="btn btn-outline-secondary btn-sm" type="submit">Cerrar sesión</button>
+    </form>
+  </div>
+  {% endwith %}
+{% endblock %}
+{% block clase_contenido %}portafolio{% if user.rol == "propietario" or user.rol == "contador" %} portafolio-propietario{% else %} portafolio-admin{% endif %}{% endblock %}
+{% block contenido %}
+  {% include "portal/menu.html" %}
+  <section class="portafolio-contenido" aria-labelledby="titulo-portafolio">
+    {% block zona %}{% endblock %}
+  </section>
+{% endblock %}

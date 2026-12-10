@@ -1,0 +1,27 @@
+{% extends "portal/base.html" %}
+{% block titulo %}{{ titulo_formulario }}{% endblock %}
+{% block zona %}
+<section class="mx-auto col-lg-8" aria-labelledby="titulo-portafolio">
+  <a href="{% url 'propiedades:listado' %}">Volver a propiedades</a>
+  <h1 id="titulo-portafolio" class="h2 mt-3 mb-4">{{ titulo_formulario }}</h1>
+  <form method="post" class="border rounded-3 p-4">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for campo in form %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+        {{ campo }}
+        {{ campo.errors }}
+      </div>
+    {% endfor %}
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-doma">Guardar</button>
+      {% if object %}
+        <a class="btn btn-outline-secondary" href="{% url 'propiedades:detalle' object.pk %}">Cancelar</a>
+      {% else %}
+        <a class="btn btn-outline-secondary" href="{% url 'propiedades:listado' %}">Cancelar</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Consolidado mensual{% endblock %}
+{% block zona %}
+<div class="d-flex justify-content-between flex-wrap gap-3 mb-4">
+  <div>
+    <h1 id="titulo-portafolio" class="h2 mb-0">Consolidado mensual</h1>
+    {% if user.rol == "contador" %}<p class="text-body-secondary mb-0 mt-2">Consulta financiera en solo lectura.</p>{% endif %}
+  </div>
+  <a class="btn btn-outline-secondary" href="{% url 'reportes:mensual' %}">Reporte por propiedad</a>
+</div>
+<form method="get" class="d-flex align-items-end flex-wrap gap-3 mb-4">
+  <div>{{ filtro.mes.label_tag }}{{ filtro.mes }}{{ filtro.mes.errors }}</div>
+  <button class="btn btn-doma" type="submit">Consultar</button>
+</form>
+{% if seleccionado %}
+  <div class="table-responsive panel-gestion">
+    <table class="table mb-0">
+      <thead><tr><th scope="col">Propiedad</th><th scope="col">Ingresos</th><th scope="col">Egresos</th><th scope="col">Comisión</th><th scope="col">Utilidad</th></tr></thead>
+      <tbody>
+      {% for propiedad, fila in filas %}
+        <tr><th scope="row"><a href="{% url 'reportes:mensual' %}?propiedad={{ propiedad.pk }}&amp;mes={{ mes|date:'Y-m' }}">{{ propiedad }}</a></th><td>{{ fila.ingresos }}</td><td>{{ fila.egresos }}</td><td>{{ fila.comision }}</td><td>{{ fila.utilidad }}</td></tr>
+      {% empty %}<tr><td colspan="5">Sin períodos registrados en este mes.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><th scope="row">Total</th><td>{{ totales.ingresos }}</td><td>{{ totales.egresos }}</td><td>{{ totales.comision }}</td><td>{{ totales.utilidad }}</td></tr></tfoot>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

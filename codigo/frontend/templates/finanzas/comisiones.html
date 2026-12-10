@@ -1,0 +1,46 @@
+{% extends "portal/base.html" %}
+{% block titulo %}Comisiones{% endblock %}
+{% block zona %}
+<h1 id="titulo-portafolio" class="h2 mb-4">Comisiones</h1>
+{% include "portal/filtro-periodo.html" %}
+{% if user.rol == "administrador" %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  {% if perms.finanzas.change_configuracioncomision %}<a class="btn btn-outline-secondary" href="{% url 'finanzas:configurar' %}">Configurar porcentaje</a>{% endif %}
+  {% if perms.finanzas.add_liquidacion %}<a class="btn btn-doma" href="{% url 'finanzas:calcular' %}">Calcular comisión</a>{% endif %}
+</div>
+{% endif %}
+{% if propiedad %}
+<article class="panel-gestion">
+  <h2 class="h5">Configuración · {{ propiedad }}</h2>
+  <dl class="portal-metricas">
+    <div class="portal-metrica portal-metrica-destacada"><dt>Porcentaje vigente</dt><dd>{% if configuracion %}{{ configuracion.porcentaje|floatformat:"-2" }} %{% else %}Sin configurar{% endif %}</dd></div>
+  </dl>
+  <hr class="my-4">
+  <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+    <h2 class="h5">Cálculo mensual · {{ mes|date:"F Y"|capfirst }}</h2>
+    <span class="estado estado-libre">{% if periodo.cerrado_en %}Cerrado{% else %}Abierto{% endif %}</span>
+  </div>
+  {% if liquidacion %}
+    <dl class="portal-metricas">
+      <div class="portal-metrica"><dt>Base validada</dt><dd>USD {{ liquidacion.base|floatformat:"2g" }}</dd></div>
+      <div class="portal-metrica"><dt>Porcentaje aplicado</dt><dd>{{ liquidacion.porcentaje|floatformat:"-2" }} %</dd></div>
+      <div class="portal-metrica portal-metrica-destacada"><dt>Comisión calculada</dt><dd>USD {{ liquidacion.monto|floatformat:"2g" }}</dd></div>
+    </dl>
+  {% else %}<p class="mb-0">Sin comisión registrada para este período.</p>{% endif %}
+</article>
+{% else %}
+<h2 class="h5">Porcentajes por propiedad</h2>
+<ul>{% for regla in configuraciones %}<li>{{ regla.propiedad }} · {{ regla.porcentaje }} %</li>{% empty %}<li>Sin porcentajes configurados.</li>{% endfor %}</ul>
+<h2 class="h5 mt-4">Liquidaciones</h2>
+<div class="table-responsive panel-gestion">
+  <table class="table mb-0">
+    <thead><tr><th scope="col">Propiedad</th><th scope="col">Mes</th><th scope="col">Base</th><th scope="col">Porcentaje</th><th scope="col">Comisión</th></tr></thead>
+    <tbody>
+    {% for liquidacion in liquidaciones %}
+      <tr><td>{{ liquidacion.periodo.propiedad }}</td><td>{{ liquidacion.periodo.mes|date:"m/Y" }}</td><td>{{ liquidacion.base }}</td><td>{{ liquidacion.porcentaje }} %</td><td>{{ liquidacion.monto }}</td></tr>
+    {% empty %}<tr><td colspan="5">Sin comisiones calculadas.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

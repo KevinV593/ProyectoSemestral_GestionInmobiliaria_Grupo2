@@ -1,0 +1,55 @@
+{% extends "portal/base.html" %}
+{% block titulo %}{% if user.rol == "administrador" %}Propiedades{% else %}Mis propiedades{% endif %}{% endblock %}
+{% block zona %}
+  {% if user.rol == "administrador" %}
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+      <div>
+        <h1 id="titulo-portafolio" class="h2">Propiedades</h1>
+        <p class="text-body-secondary mb-0">Consulta los inmuebles registrados y el estado actual de cada uno.</p>
+      </div>
+      {% if user.rol == "propietario" or perms.propiedades.add_propiedad %}
+        <a class="btn btn-doma" href="{% url 'propiedades:nueva' %}">Nueva propiedad</a>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+      <div>
+        <h1 id="titulo-portafolio" class="h2">Mis propiedades</h1>
+        <p class="text-body-secondary mb-0">Consulta de un vistazo tus inmuebles registrados y el estado actual de cada uno.</p>
+      </div>
+      {% if user.rol == "propietario" or perms.propiedades.add_propiedad %}
+        <a class="btn btn-doma" href="{% url 'propiedades:nueva' %}">Nueva propiedad</a>
+      {% endif %}
+    </div>
+  {% endif %}
+  <nav class="d-flex flex-wrap gap-2 my-4" aria-label="Filtrar por estado">
+    <a class="filtro" href="{% url 'propiedades:listado' %}" {% if not estado_actual %}aria-current="true"{% endif %}>Todos</a>
+    {% for valor, etiqueta in estados %}
+      <a class="filtro" href="?estado={{ valor|urlencode }}" {% if estado_actual == valor %}aria-current="true"{% endif %}>{{ etiqueta }}</a>
+    {% endfor %}
+  </nav>
+  {% if propiedades %}
+    <ul class="inmuebles list-unstyled">
+      {% for propiedad in propiedades %}
+        <li class="inmueble tarjeta-propiedad">
+          <div class="tarjeta-propiedad-cuerpo">
+          <span class="icono-propiedad" aria-hidden="true">⌂</span>
+          <div>
+          <span class="estado estado-{{ propiedad.estado }}">{{ propiedad.get_estado_display }}</span>
+          <h2 class="h5 mt-2">{{ propiedad.nombre }}</h2>
+          <p class="tarjeta-propiedad-datos text-body-secondary mb-0">{{ propiedad.tipo_propiedad }} · {{ propiedad.superficie_m2 }} m²</p>
+          </div>
+          </div>
+          <div class="tarjeta-propiedad-pie d-flex justify-content-end flex-wrap gap-3">
+            <a href="{% url 'propiedades:detalle' propiedad.pk %}">Ver detalle <span aria-hidden="true">→</span></a>
+            {% if perms.propiedades.change_propiedad %}
+              <a href="{% url 'propiedades:editar' propiedad.pk %}">Editar</a>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="inmuebles-vacio text-body-secondary mb-0">{% if estado_actual %}No hay propiedades con este estado.{% else %}No hay propiedades para mostrar.{% endif %}</p>
+  {% endif %}
+{% endblock %}
