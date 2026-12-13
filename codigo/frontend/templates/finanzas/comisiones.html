@@ -12,7 +12,7 @@
 {% if propiedad %}<p>{{ propiedad.nombre }} <span class="estado estado-{{ propiedad.estado }}">{{ propiedad.get_estado_display }}</span></p>{% endif %}
 {% include "portal/filtro-periodo.html" %}
 {% if propiedad %}
-<article class="panel-comisiones" data-seleccion="{{ propiedad.pk }}" data-tasa="{{ configuracion.porcentaje|floatformat:'-2u' }}" data-base="{{ liquidacion.base|floatformat:'2u' }}">
+<article class="panel-comisiones" data-seleccion="{{ propiedad.pk }}" data-tasa="{{ configuracion.porcentaje|floatformat:'-2u' }}">
   <section>
     <header><h2>Configuración</h2>
       {% if user.rol == "administrador" and perms.finanzas.change_configuracioncomision %}
@@ -26,15 +26,19 @@
   <section>
     <header><h2>Cálculo mensual</h2><span>{{ mes|date:"F Y"|capfirst }} · <strong>{% if periodo.cerrado_en %}Cerrado{% else %}Abierto{% endif %}</strong></span></header>
     {% if periodo.cerrado_en %}<p class="comision-aviso">Este período está cerrado. La liquidación es de solo lectura.</p>{% endif %}
+    {% if not periodo.cerrado_en %}
+      <p>Ingreso bruto facturado: <strong>USD {{ ingreso_bruto|floatformat:"2g" }}</strong></p>
+      {% if liquidacion and liquidacion.base != ingreso_bruto %}<p class="comision-aviso">Los ingresos cambiaron. Vuelve a calcular antes de cerrar el mes.</p>{% endif %}
+    {% endif %}
     {% if liquidacion %}
       <dl class="portal-metricas comision-resultado">
-        <div><dt>Base validada</dt><dd>USD {{ liquidacion.base|floatformat:"2g" }}</dd></div>
+        <div><dt>Base aplicada</dt><dd>USD {{ liquidacion.base|floatformat:"2g" }}</dd></div>
         <div><dt>Porcentaje aplicado</dt><dd>{{ liquidacion.porcentaje|floatformat:"-2" }} %</dd></div>
         <div><dt>Comisión calculada</dt><dd>USD {{ liquidacion.monto|floatformat:"2g" }}</dd></div>
       </dl>
       <p class="comision-operacion">USD {{ liquidacion.base|floatformat:"2g" }} × {{ liquidacion.porcentaje|floatformat:"-2" }} % = <strong>USD {{ liquidacion.monto|floatformat:"2g" }}</strong></p>
     {% elif periodo.cerrado_en %}<p>Sin comisión registrada para este período.</p>
-    {% elif configuracion %}<p>Base de cálculo pendiente de confirmación.</p>
+    {% elif configuracion %}<p>Comisión pendiente de calcular.</p>
     {% else %}<p>Se requiere un porcentaje configurado para calcular la comisión.</p>{% endif %}
     {% if user.rol == "administrador" and configuracion and not periodo.cerrado_en and perms.finanzas.add_liquidacion %}
       {% if not liquidacion or perms.finanzas.change_liquidacion %}

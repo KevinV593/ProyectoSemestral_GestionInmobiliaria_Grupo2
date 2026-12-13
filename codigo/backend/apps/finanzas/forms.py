@@ -41,8 +41,7 @@ class ConfiguracionComisionForm(FormularioPortalMixin, forms.Form):
 
 
 class CalcularComisionForm(SeleccionPeriodoForm):
-    base = forms.DecimalField(label="Base pactada", min_value=0, max_digits=14, decimal_places=2)
-    base_confirmada = forms.BooleanField(label="Confirmo que la base corresponde al acuerdo del inmueble")
+    pass
 
 
 class CerrarPeriodoForm(SeleccionPeriodoForm):

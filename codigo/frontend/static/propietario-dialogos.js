@@ -16,17 +16,18 @@ function prepararRegistroContrato(formulario) {
   const actualizarPropiedad = () => {
     const seleccion = propiedad.selectedOptions[0];
     formulario.querySelector("[data-estado-propiedad]").textContent = seleccion?.dataset.estado || "";
-    modalidad.value = seleccion?.dataset.codigo || "";
-    const aviso = propiedad.value && !modalidad.value
-      ? "Define la modalidad en la ficha de esta propiedad antes de registrar el contrato."
+    const codigo = seleccion?.dataset.codigo;
+    const hereda = [...modalidad.options].some(opcion => opcion.value && opcion.value === codigo);
+    for (const opcion of modalidad.options) opcion.disabled = hereda && opcion.value !== codigo;
+    if (hereda) modalidad.value = codigo;
+    formulario.querySelector("[data-aviso-modalidad]").textContent = hereda
+      ? "La modalidad se toma de la propiedad."
       : "";
-    formulario.querySelector("#modalidad-inmueble").value = modalidad.selectedOptions[0]?.text || "";
-    formulario.querySelector("[data-aviso-modalidad]").textContent = aviso;
-    propiedad.setCustomValidity(aviso);
     actualizarModalidad();
   };
   const actualizarVigencia = () => { fin.min = inicio.value; };
   propiedad.addEventListener("change", actualizarPropiedad);
+  modalidad.addEventListener("change", actualizarModalidad);
   inicio.addEventListener("input", actualizarVigencia);
   actualizarPropiedad();
   actualizarVigencia();
@@ -88,13 +89,16 @@ function prepararRevision(formulario) {
     evento.preventDefault();
     revision.replaceChildren();
     if (renovacion) {
+      const inicio = formulario.elements.nueva_fecha_inicio.value;
+      const inicioSalida = formulario.querySelector("[data-inicio-renovado]");
+      inicioSalida.textContent = inicio ? inicio.split("-").reverse().join("/") : inicioSalida.dataset.inicioActual;
       const fin = formulario.elements.nueva_fecha_fin.value;
       const salida = formulario.querySelector("[data-fin-renovado]");
-      salida.textContent = fin ? fin.split("-").reverse().join("/") : salida.dataset.finActual;
+      salida.textContent = fin ? fin.split("-").reverse().join("/") : inicio ? "Sin fecha de fin" : salida.dataset.finActual;
     }
     for (const etiqueta of campos) {
       const campo = etiqueta.control;
-      if (!campo || campo.disabled || (renovacion && campo.name === "nueva_fecha_fin")) continue;
+      if (!campo || campo.disabled || (renovacion && ["nueva_fecha_inicio", "nueva_fecha_fin"].includes(campo.name))) continue;
       let valor = campo.value;
       if (campo instanceof HTMLSelectElement) valor = campo.value && campo.selectedOptions[0]?.textContent;
       if (campo.type === "file") valor = campo.files[0]?.name;

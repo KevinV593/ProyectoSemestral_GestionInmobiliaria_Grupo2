@@ -2,14 +2,13 @@ function prepararComision(raiz) {
   const panel = raiz.querySelector("[data-form-comision]");
   if (!panel) return;
   const formulario = panel.closest("form");
-  const {propiedad, mes, porcentaje, base} = formulario.elements;
+  const {propiedad, mes, porcentaje} = formulario.elements;
   const seleccion = document.querySelector("[data-seleccion]");
   if (panel.dataset.vinculado === "no") {
     if ([...propiedad.options].some(o => o.value === panel.dataset.inmueble)) propiedad.value = panel.dataset.inmueble;
     if (mes && panel.dataset.mes) mes.value = panel.dataset.mes;
     if (seleccion && seleccion.dataset.seleccion === propiedad.value) {
       if (porcentaje && seleccion.dataset.tasa) porcentaje.value = seleccion.dataset.tasa;
-      if (base && seleccion.dataset.base) base.value = seleccion.dataset.base;
     }
   }
   // El diálogo contextual aplica exclusivamente al inmueble y mes que se están consultando.

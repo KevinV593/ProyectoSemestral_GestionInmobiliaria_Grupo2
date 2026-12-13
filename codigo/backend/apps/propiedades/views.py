@@ -86,8 +86,14 @@ class NuevaPropiedadView(GestionPropiedadMixin, CreateView):
 
     def get_context_data(self, **kwargs):
         if self.permite_contrato() and "contrato_form" not in kwargs:
-            kwargs["contrato_form"] = ContratoEnAltaForm(prefix="contrato", use_required_attribute=False)
+            kwargs["contrato_form"] = self.formulario_contrato()
         return super().get_context_data(**kwargs)
+
+    def formulario_contrato(self, *args, **kwargs):
+        return ContratoEnAltaForm(
+            *args, prefix="contrato", use_required_attribute=False,
+            inmuebles=propiedades_visibles(self.request.user), **kwargs,
+        )
 
     def form_valid(self, form):
         contrato = None
@@ -95,8 +101,8 @@ class NuevaPropiedadView(GestionPropiedadMixin, CreateView):
         if self.request.POST.get("adjuntar_contrato") == "on":
             if not self.permite_contrato():
                 raise PermissionDenied
-            contrato = ContratoEnAltaForm(
-                self.request.POST, self.request.FILES, prefix="contrato", use_required_attribute=False,
+            contrato = self.formulario_contrato(
+                self.request.POST, self.request.FILES,
                 estado_propiedad=form.cleaned_data["estado"],
             )
             if not contrato.is_valid():
@@ -128,9 +134,7 @@ class NuevaPropiedadView(GestionPropiedadMixin, CreateView):
     def form_invalid(self, form):
         if self.request.POST.get("adjuntar_contrato") != "on" or not self.permite_contrato():
             return super().form_invalid(form)
-        contrato = ContratoEnAltaForm(
-            self.request.POST, self.request.FILES, prefix="contrato", use_required_attribute=False
-        )
+        contrato = self.formulario_contrato(self.request.POST, self.request.FILES)
         return self.render_to_response(self.get_context_data(
             form=form, contrato_form=contrato, adjuntar_contrato=True,
         ))

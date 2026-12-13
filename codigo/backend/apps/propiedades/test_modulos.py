@@ -10,7 +10,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from apps.contratos.models import Contrato
+from apps.contratos.models import Contrato, Inquilino
 from apps.finanzas.models import InformeExterno, Liquidacion, Movimiento, Periodo, ReservaExterna
 from apps.inventario.models import Bien, Incidencia, Inventario, Zona
 from apps.usuarios.models import Usuario
@@ -141,7 +141,8 @@ class ModulosAdministradorTests(TestCase):
         with TemporaryDirectory() as carpeta, override_settings(MEDIA_ROOT=carpeta):
             alta = reverse("contratos:nuevo")
             datos = dict(
-                propiedad=self.propiedad.pk, modalidad="renta_fija", contraparte="Inquilino ficticio",
+                propiedad=self.propiedad.pk, modalidad="renta_fija", cedula_inquilino="0900000012",
+                nombres_inquilino="Inquilino", apellidos_inquilino="Ficticio",
                 inicio="2026-12-01",
             )
             self.assertContains(self.client.post(alta, dict(datos, documento=archivo("invalido.pdf", b"no PDF"))), "cabecera PDF")
@@ -151,6 +152,7 @@ class ModulosAdministradorTests(TestCase):
                 reverse("contratos:listado"),
             )
             contrato = Contrato.objects.get()
+            self.assertEqual(contrato.inquilino.cedula, "0900000012")
             self.assertRedirects(
                 self.client.post(
                     reverse("contratos:version", args=[contrato.pk]),
@@ -161,6 +163,26 @@ class ModulosAdministradorTests(TestCase):
             self.assertEqual(list(contrato.versiones.values_list("numero", flat=True)), [2, 1])
             self.assertEqual(contrato.versiones.first().vigente_hasta, date(2027, 12, 1))
             self.assertIsNone(contrato.versiones.last().vigente_hasta)
+            renovar = reverse("contratos:version", args=[contrato.pk])
+            periodo = {"nueva_fecha_inicio": "2027-12-02", "nueva_fecha_fin": "2028-12-01"}
+            self.assertContains(self.client.post(renovar, periodo | {
+                "nueva_fecha_inicio": "2027-12-01", "documento": archivo("solapado.pdf", b"%PDF-1.4\nsolapado"),
+            }), "al día siguiente")
+            self.assertRedirects(self.client.post(renovar, periodo | {
+                "documento": archivo("nueva-vigencia.pdf", b"%PDF-1.4\nnueva vigencia"),
+            }), reverse("contratos:listado"))
+            contrato.refresh_from_db()
+            self.assertEqual(contrato.inicio, date(2026, 12, 1))
+            ultima = contrato.versiones.first()
+            self.assertEqual((ultima.vigente_desde, ultima.vigente_hasta), (date(2027, 12, 2), date(2028, 12, 1)))
+            self.assertEqual(contrato.versiones.get(numero=2).vigente_hasta, date(2027, 12, 1))
+            self.assertRedirects(self.client.post(alta, {
+                "propiedad": self.inmueble_propio.pk, "modalidad": "renta_fija", "inicio": "2027-02-01",
+                "inquilino": contrato.inquilino_id, "garantia": "150.00",
+                "documento": archivo("otro.pdf", b"%PDF-1.4\notro"),
+            }), reverse("contratos:listado"))
+            self.assertEqual(Inquilino.objects.count(), 1)
+            self.assertEqual(Contrato.objects.get(propiedad=self.inmueble_propio).garantia, Decimal("150.00"))
             ruta = reverse("contratos:descargar", args=[contrato.versiones.last().pk])
             respuesta = self.client.get(ruta)
             self.assertEqual(b"".join(respuesta.streaming_content), b"%PDF-1.4\noriginal")
@@ -242,7 +264,8 @@ class ModulosAdministradorTests(TestCase):
             "nombre": "Casa con contrato", "tipo_propiedad": "Casa", "superficie_m2": "75",
             "anio_adquisicion": "2022", "valor_adquisicion": "50000", "infraestructura": "Patio",
             "estado": "renta_fija", "adjuntar_contrato": "on", "contrato-modalidad": "renta_fija",
-            "contrato-contraparte": "Inquilino ficticio", "contrato-inicio": "2026-12-01",
+            "contrato-cedula_inquilino": "0900000012", "contrato-nombres_inquilino": "Inquilino",
+            "contrato-apellidos_inquilino": "Ficticio", "contrato-inicio": "2026-12-01",
             "contrato-propiedad": self.propiedad.pk, "contrato-amoblado": "si",
         }
         with TemporaryDirectory() as carpeta, override_settings(MEDIA_ROOT=carpeta):
@@ -310,7 +333,10 @@ class ModulosAdministradorTests(TestCase):
             self.assertFalse(Bien.objects.filter(pk=cosa.pk).exists())
 
             alta_contrato = reverse("contratos:nuevo")
-            datos_contrato = {"modalidad": "renta_fija", "contraparte": "Inquilino ficticio", "inicio": "2026-12-01"}
+            datos_contrato = {
+                "modalidad": "renta_fija", "cedula_inquilino": "0900000012", "inicio": "2026-12-01",
+                "nombres_inquilino": "Inquilino", "apellidos_inquilino": "Ficticio",
+            }
             pdf = SimpleUploadedFile("otro.pdf", b"%PDF-1.4\notro", content_type="application/pdf")
             respuesta = self.client.post(alta_contrato, datos_contrato | {"propiedad": self.propiedad.pk, "documento": pdf})
             self.assertEqual(respuesta.status_code, 200)
@@ -352,9 +378,13 @@ class ModulosAdministradorTests(TestCase):
         }
         self.assertEqual(self.client.post(reverse("finanzas:reserva"), reserva).status_code, 302)
         self.assertEqual(self.client.post(reverse("finanzas:configurar"), {"propiedad": propiedad, "porcentaje": "25",}).status_code, 302)
-        calculo = dict(filtro, base="800.00", base_confirmada="on")
+        calculo = dict(filtro, base="1.00")
         self.assertEqual(self.client.post(reverse("finanzas:calcular"), calculo).status_code, 302)
+        self.assertEqual(Liquidacion.objects.get().base, Decimal("800.00"))
         self.assertEqual(Liquidacion.objects.get().monto, Decimal("200.00"))
+        self.assertEqual(self.client.post(reverse("finanzas:nuevo"), movimiento | {
+            "tipo": "egreso", "monto": "50.00",
+        }).status_code, 302)
         self.assertEqual(self.client.post(reverse("reportes:cerrar"), dict(filtro, confirmar="on")).status_code, 302)
         periodo = Periodo.objects.get(mes=date(2026, 12, 1))
         self.assertEqual(periodo.cerrado_por, self.admin)
@@ -363,15 +393,15 @@ class ModulosAdministradorTests(TestCase):
             ("finanzas:informe", informe), ("finanzas:reserva", reserva),
         ):
             self.assertContains(self.client.post(reverse(nombre), datos), "período está cerrado")
-        self.assertEqual(Movimiento.objects.count(), 1)
+        self.assertEqual(Movimiento.objects.count(), 2)
         with self.assertRaises(IntegrityError), transaction.atomic():
             Movimiento.objects.filter(periodo=periodo).update(monto=Decimal("1.00"))
         with self.assertRaises(IntegrityError), transaction.atomic():
             ReservaExterna.objects.all().delete()
         csv = self.client.get(reverse("reportes:exportar", args=["csv"]), filtro)
-        self.assertContains(csv, "800.00,0.00,200.00,600.00")
+        self.assertContains(csv, "800.00,50.00,200.00,550.00")
         consolidado = self.client.get(reverse("reportes:consolidado"), {"mes": "2026-12"})
-        self.assertEqual(consolidado.context["totales"]["utilidad"], Decimal("600.00"))
+        self.assertEqual(consolidado.context["totales"]["utilidad"], Decimal("550.00"))
         pdf = self.client.get(reverse("reportes:exportar", args=["pdf"]), filtro)
         self.assertTrue(b"".join(pdf.streaming_content).startswith(b"%PDF"))
         excel = self.client.get(reverse("reportes:exportar", args=["xlsx"]), filtro)

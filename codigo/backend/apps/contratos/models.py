@@ -3,12 +3,26 @@ from django.db import models
 from apps.propiedades.documentos import ruta_pdf, validar_pdf
 
 
+class Inquilino(models.Model):
+    cedula = models.CharField("cédula", max_length=10, unique=True)
+    nombre = models.CharField("nombres", max_length=75)
+    apellido = models.CharField("apellidos", max_length=75)
+
+    class Meta:
+        ordering = ("apellido", "nombre", "pk")
+
+    def __str__(self):
+        return f"{self.cedula} · {self.nombre} {self.apellido}"
+
+
 class Contrato(models.Model):
     propiedad = models.ForeignKey("propiedades.Propiedad", on_delete=models.PROTECT)
     modalidad = models.CharField(max_length=15, choices=[
         ("renta_fija", "Renta fija"), ("renta_temporal", "Renta temporal"), ("anticresis", "Anticresis"),
     ])
     contraparte = models.CharField("inquilino o administrador externo", max_length=150)
+    inquilino = models.ForeignKey(Inquilino, on_delete=models.PROTECT, null=True, blank=True)
+    garantia = models.DecimalField("garantía (USD)", max_digits=14, decimal_places=2, null=True, blank=True)
     inicio = models.DateField()
     fin = models.DateField(blank=True, null=True)
     monto_anticresis = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
@@ -26,6 +40,7 @@ class VersionContrato(models.Model):
     numero = models.PositiveIntegerField()
     documento = models.FileField(upload_to=ruta_pdf, validators=[validar_pdf])
     sha256 = models.CharField(max_length=64)
+    vigente_desde = models.DateField(null=True, blank=True)
     vigente_hasta = models.DateField(null=True, blank=True)
     fecha_carga = models.DateTimeField(auto_now_add=True)
 

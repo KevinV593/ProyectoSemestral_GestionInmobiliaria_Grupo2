@@ -6,8 +6,8 @@
     <small>El cálculo mensual se ejecuta al pulsar «Calcular comisión».</small>
   {% else %}
     <div>{{ form.mes.label_tag }}{{ form.mes }}{{ form.mes.errors }}</div>
-    <div><label for="{{ form.base.id_for_label }}">Base pactada (USD)</label>{{ form.base }}{{ form.base.errors }}</div>
-    <div>{{ form.base_confirmada }} {{ form.base_confirmada.label_tag }}{{ form.base_confirmada.errors }}</div>
+    {% if base_calculo != None %}<p>Ingreso bruto facturado: <strong>USD {{ base_calculo|floatformat:"2g" }}</strong></p>{% endif %}
+    <p>La comisión se calcula con los ingresos del inmueble registrados para el mes seleccionado.</p>
   {% endif %}
   <p hidden role="alert" class="text-danger"></p>
 </div>

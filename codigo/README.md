@@ -38,7 +38,7 @@ El acceso y el listado se basan visualmente en el prototipo de Figma. La ilustra
 - **Contratos** permite cargar contratos notarizados y versiones en PDF, consultar el historial y registrar la inspección y devolución de anticresis.
 - **Inventario** permite vincular un inventario a un contrato, registrar zonas y bienes valorizados y adjuntar facturas a incidencias.
 - **Movimientos** permite registrar ingresos y egresos y consultar por inmueble y mes. Los informes y reservas de administradores externos se capturan manualmente y se mantienen como respaldo separado de los movimientos para evitar duplicar importes.
-- **Comisiones** aplica la tasa configurada sobre la base confirmada por el administrador para ese inmueble y mes.
+- **Comisiones** aplica la tasa configurada a la suma de ingresos brutos facturados del inmueble en el mes. Los ingresos se registran con la fecha de la factura. Los informes externos se mantienen como respaldo y no se suman a la base.
 - **Reportes** permite consultar la utilidad mensual, exportar CSV, PDF o Excel y cerrar el período. El cierre guarda quién lo realizó y congela los totales.
 
 El portal exige permisos de Django para cada operación. Los PDF se guardan en el volumen privado y se descargan mediante vistas autenticadas.
