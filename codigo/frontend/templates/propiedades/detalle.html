@@ -2,6 +2,10 @@
 {% load static %}
 {% block scripts %}
   {{ block.super }}
+  {% if pestana == "modalidad" %}
+    <link rel="stylesheet" href="{% static 'modalidad-titularidad.css' %}">
+    <script defer src="{% static 'modalidad-titularidad.js' %}"></script>
+  {% endif %}
   {% if user.rol == "administrador" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
 {% endblock %}
 {% block titulo %}{{ propiedad.nombre }}{% endblock %}
@@ -40,17 +44,29 @@
     {% else %}<p class="mb-0">No hay contrato vigente.</p>{% endif %}
   </article>
 {% elif pestana == "modalidad" %}
-  <article class="panel-gestion">
-    <h2 class="h5">Modalidad</h2>
-    <p>Estado actual: {{ propiedad.get_estado_display }}</p>
-    {% if perms.propiedades.change_propiedad %}<a data-dialogo-portal class="btn btn-doma" href="{% url 'propiedades:estado' propiedad.pk %}">Cambiar estado o modalidad</a>{% endif %}
-    <hr><h2 class="h5">Titularidad</h2>
-    {% if user.rol == "propietario" %}
-      <p class="mb-0">{{ user.get_full_name|default:user.email }} · Titular vigente</p>
-    {% elif perms.propiedades.view_titularidad %}
-      <ul>{% for titularidad in propiedad.titularidades.all %}{% if not titularidad.fecha_fin %}<li>{{ titularidad.propietario }}</li>{% endif %}{% empty %}<li>Sin titularidades registradas.</li>{% endfor %}</ul>
-    {% endif %}
-    {% if user.rol == "administrador" and perms.propiedades.add_titularidad %}<a class="btn btn-doma" href="{% url 'propiedades:titularidad' propiedad.pk %}">Registrar titularidad</a>{% endif %}
+  <article class="gestion-modalidad">
+    <section>
+      <header><h2>Modalidad del inmueble</h2>{% if perms.propiedades.change_propiedad %}<span>✓ Permiso de edición</span>{% endif %}</header>
+      <p>Estado actual: <strong>{{ propiedad.get_estado_display }}</strong></p>
+      {% if perms.propiedades.change_propiedad %}
+        <p class="form-text">El cambio de estado se aplica al guardar. La modalidad del contrato se consulta en Información general.</p>
+        <a data-operacion="estado" class="btn btn-doma" href="{% url 'propiedades:estado' propiedad.pk %}">Cambiar estado o modalidad</a>
+      {% endif %}
+    </section>
+    <section>
+      <header><h2>Titularidad del inmueble</h2>{% if user.rol == "administrador" and perms.propiedades.add_titularidad %}<span>✓ Permiso de edición</span>{% endif %}</header>
+      {% if user.rol == "propietario" %}
+        <p>Titular actual: <strong>{{ user.get_full_name|default:user.email }}</strong></p>
+      {% elif perms.propiedades.view_titularidad %}
+        <div class="titulares-actuales"><p>Titulares vigentes</p>
+          <ul>{% now "Y-m-d" as hoy %}{% for t in propiedad.titularidades.all %}{% if not t.fecha_fin and t.fecha_inicio|date:"Y-m-d" <= hoy %}<li>{{ t.propietario.get_full_name|default:t.propietario.email }}</li>{% endif %}{% endfor %}</ul>
+          <p class="sin-titular">Sin titularidades vigentes.</p>
+        </div>
+      {% endif %}
+      {% if user.rol == "administrador" and perms.propiedades.add_titularidad %}
+        <a data-operacion="titularidad" {% if perms.propiedades.change_titularidad %}data-permite-reemplazo{% endif %} class="btn btn-doma" href="{% url 'propiedades:titularidad' propiedad.pk %}">Registrar titularidad</a>
+      {% endif %}
+    </section>
   </article>
 {% else %}
   <article class="panel-gestion">
