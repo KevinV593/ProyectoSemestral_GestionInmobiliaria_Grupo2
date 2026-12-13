@@ -2,7 +2,7 @@
 {% load static %}
 {% block scripts %}
   {{ block.super }}
-  {% if request.resolver_match.view_name == "inventario:bien" %}<link rel="stylesheet" href="{% static 'inventario-bien.css' %}">{% endif %}
+  {% if request.resolver_match.view_name == "inventario:bien" %}<link rel="stylesheet" href="{% static 'inventario-bien.css' %}"><script defer src="{% static 'inventario-bien.js' %}"></script>{% endif %}
   {% if revisar_contrato %}
     <link rel="stylesheet" href="{% static 'contrato-registro.css' %}">
     {% if user.rol != "propietario" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
@@ -50,5 +50,6 @@
       <button class="btn {% if confirmar_eliminacion or confirmar_eliminar_movimiento %}btn-danger{% else %}btn-doma{% endif %}" type="submit">{% if confirmar_eliminacion or confirmar_eliminar_movimiento %}Confirmar eliminación{% elif encabezado == "Cerrar período mensual" %}Confirmar cierre{% elif request.resolver_match.view_name == "inventario:bien" %}Guardar bien{% else %}Guardar{% endif %}</button>
     </div>
   </form>
+  {% if request.resolver_match.view_name == "inventario:bien" %}{% include "inventario/paneles_bien.html" %}{% endif %}
 </article>
 {% endblock %}

@@ -2,6 +2,7 @@
 {% load static %}
 {% block scripts %}
   {{ block.super }}
+  <script defer src="{% static 'inventario-bien.js' %}"></script>
   <link rel="stylesheet" href="{% static 'inventario-bien.css' %}">
   {% if user.rol == "administrador" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
 {% endblock %}

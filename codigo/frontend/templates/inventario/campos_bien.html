@@ -9,13 +9,13 @@
     {% endif %}
     <div class="bien-zona"><label for="{{ form.zona.id_for_label }}">Zona *</label>
       {% if perms.inventario.add_zona or user.rol == "propietario" and primera.inventario.contrato.amoblado %}
-        <a href="{% url 'inventario:zona' %}{% if request.GET.inventario %}?inventario={{ request.GET.inventario|urlencode }}{% endif %}">+ Nueva zona</a>
+        <a data-nueva-zona data-destino="{% url 'inventario:listado' %}" href="{% url 'inventario:zona' %}{% if request.GET.inventario %}?inventario={{ request.GET.inventario|urlencode }}{% endif %}">+ Nueva zona</a>
       {% endif %}
     </div>
   {% endwith %}
   {{ form.zona }}{{ form.zona.errors }}
   <div><label for="{{ form.nombre.id_for_label }}">Artículo *</label>{{ form.nombre }}{{ form.nombre.errors }}
-    <small>Selecciona una sugerencia o escribe un artículo nuevo.</small></div>
+    <button hidden type="button" class="btn btn-link p-0" data-nuevo-articulo>+ Nuevo artículo</button></div>
   <div class="bien-valores">
     <div>{{ form.cantidad.label_tag }}{{ form.cantidad }}{{ form.cantidad.errors }}</div>
     <div>{{ form.precio.label_tag }}{{ form.precio }}{{ form.precio.errors }}</div>

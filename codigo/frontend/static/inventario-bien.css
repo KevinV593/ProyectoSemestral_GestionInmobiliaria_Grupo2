@@ -6,3 +6,10 @@
 .bien-zona a { color: var(--doma-enfasis); }
 .bien-valores { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .75rem; }
 @media (max-width: 520px) { .bien-valores { grid-template-columns: 1fr; } }
+
+.bien-panel { display: grid; gap: .85rem; margin: 1rem; padding: 1.1rem; background: #f5f1f8; border: 1px solid #e4daea; border-radius: .7rem; }
+.bien-panel label { font-size: .9rem; }
+.bien-panel output { color: var(--doma-enfasis); font-weight: 600; }
+.bien-panel footer, .bien-panel [data-coincidencias] { display: flex; flex-wrap: wrap; gap: .5rem; }
+.bien-panel footer { justify-content: flex-end; }
+.bien-panel [role=alert] { color: #a12a36; margin: 0; }
