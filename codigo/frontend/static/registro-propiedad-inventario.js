@@ -1,7 +1,9 @@
-const alta = document.querySelector("[data-alta-propiedad]");
-const pasoContrato = alta?.querySelector("[data-paso-contrato]");
+function prepararAlta(alta) {
+  if (!alta) return;
+  prepararInfraestructura(alta);
+  const pasoContrato = alta.querySelector("[data-paso-contrato]");
 
-if (pasoContrato) {
+  if (!pasoContrato) return;
   const pasoPropiedad = alta.querySelector("[data-paso-propiedad]");
   const adjuntar = pasoContrato.querySelector("#adjuntar-contrato");
   const campos = pasoContrato.querySelector("#datos-contrato");
@@ -27,7 +29,7 @@ if (pasoContrato) {
     modalidadAsignada = hereda;
     montoAnticresis.readOnly = modalidad.value === "renta_fija";
     if (montoAnticresis.readOnly) montoAnticresis.value = "0";
-    if (!adjuntar.checked) guardar.textContent = "Registrar propiedad";
+    if (!adjuntar.checked) guardar.textContent = "Guardar propiedad";
     else if (amoblado.value === "si") guardar.textContent = "Guardar y continuar a Inventario";
     else guardar.textContent = "Registrar propiedad y contrato";
   }
@@ -37,7 +39,7 @@ if (pasoContrato) {
     pasoContrato.hidden = !esContrato;
     continuar.hidden = esContrato;
     atras.hidden = !esContrato;
-    guardar.hidden = !esContrato;
+    guardar.hidden = !esContrato && adjuntar.checked;
     actualizarContrato();
     if (enfocar) (esContrato ? pasoContrato : pasoPropiedad).querySelector("h2").focus();
   }
@@ -50,12 +52,39 @@ if (pasoContrato) {
   estado.addEventListener("change", actualizarContrato);
   modalidad.addEventListener("change", actualizarContrato);
   amoblado.addEventListener("change", actualizarContrato);
-  // La tecla Intro avanza al contrato desde el primer paso.
-  alta.addEventListener("submit", (evento) => {
-    if (pasoContrato.hidden) {
-      evento.preventDefault();
-      mostrarPaso(true, true);
-    }
-  });
   mostrarPaso(pasoContrato.dataset.tieneErrores === "si" && pasoPropiedad.dataset.tieneErrores !== "si");
 }
+
+function prepararInfraestructura(alta) {
+  const editor = alta.querySelector("[data-editor-infra]");
+  const resumen = alta.elements.infraestructura;
+  const detalle = editor.querySelector("[data-detalle]");
+  const texto = detalle.querySelector("input");
+  // Un envío rechazado por Django puede traer una descripción escrita a mano.
+  texto.value = resumen.value;
+  detalle.hidden = !texto.value;
+  editor.hidden = false;
+  editor.querySelector("[data-agregar]").addEventListener("click", () => {
+    detalle.hidden = false;
+    texto.focus();
+  });
+  resumen.addEventListener("input", () => {
+    for (const campo of editor.querySelectorAll("[data-cantidad]")) campo.value = "0";
+    for (const campo of editor.querySelectorAll("[data-extra]")) campo.checked = false;
+    texto.value = resumen.value;
+  });
+  editor.addEventListener("input", () => {
+    const partes = [];
+    for (const campo of editor.querySelectorAll("[data-cantidad]")) {
+      if (campo.valueAsNumber > 0) {
+        const nombre = campo.dataset.cantidad;
+        partes.push(campo.value + " " + (campo.valueAsNumber === 1 ? nombre.slice(0, -1) : nombre));
+      }
+    }
+    for (const campo of editor.querySelectorAll("[data-extra]:checked")) partes.push(campo.dataset.extra);
+    if (texto.value.trim()) partes.push(texto.value.trim());
+    resumen.value = partes.join(", ");
+  });
+}
+prepararAlta(document.querySelector("[data-alta-propiedad]"));
+document.addEventListener("portal:formulario", evento => prepararAlta(evento.target.querySelector("[data-alta-propiedad]")));

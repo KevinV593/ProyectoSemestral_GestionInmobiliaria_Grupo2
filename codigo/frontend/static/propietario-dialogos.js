@@ -83,6 +83,7 @@ document.addEventListener("click", async (evento) => {
     dialogo.replaceChildren(contenido);
     prepararRevision(contenido.querySelector("[data-revisar-contrato]"));
     dialogo.showModal();
+    contenido.dispatchEvent(new CustomEvent("portal:formulario", {bubbles: true}));
     dialogo.addEventListener("close", () => enlace.focus(), {once: true});
     contenido.querySelector("[data-cancelar]").addEventListener("click", (e) => {
       e.preventDefault();

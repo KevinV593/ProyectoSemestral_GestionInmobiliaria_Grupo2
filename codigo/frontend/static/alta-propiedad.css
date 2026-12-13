@@ -1,0 +1,23 @@
+.alta-propiedad { margin: auto; background: white; border-radius: .85rem; color: #292531; }
+.portal-dialogo:has(.alta-propiedad) { width: min(48rem, calc(100% - 2rem)); }
+.alta-propiedad h1 { margin: 0; font-size: 1.35rem; font-weight: 700; }
+.alta-propiedad header p { margin: .2rem 0 0; font-size: .92rem; }
+.alta-icono, .alta-sesion { background: #f4f0f8; border-radius: .65rem; }
+.alta-icono { padding: .3rem .65rem; color: var(--doma-enfasis); font-size: 1.4rem; }
+.alta-propiedad form { padding: 1rem 1.5rem; }
+.alta-sesion, .alta-extras, .alta-pie { display: flex; gap: .85rem; align-items: center; flex-wrap: wrap; }
+.alta-sesion { padding: .6rem 1rem; justify-content: space-between; font-size: .9rem; }
+.alta-sesion span:last-child { color: var(--doma-enfasis); }
+.alta-propiedad h2 { font-size: 1.06rem; margin: 1rem 0 .7rem; font-weight: 650; }
+.alta-datos, .alta-contadores { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; }
+.alta-propiedad label { font-size: .9rem; }
+.alta-propiedad label span { color: #a82e31; }
+.alta-propiedad :is(input,select,textarea) { accent-color: var(--doma-enfasis); }
+.alta-extras { margin: .65rem 0; }
+.alta-propiedad textarea[name=infraestructura] { background: #f5f1f9; }
+.alta-pie { justify-content: flex-end; border-top: 1px solid #e6dfed; margin-top: 1rem; padding-top: .9rem; }
+.alta-pie [data-cancelar] { order: -1; }
+@media (max-width: 600px) {
+  .alta-datos, .alta-contadores { grid-template-columns: 1fr; }
+  .alta-propiedad form { padding: 1rem; }
+}
