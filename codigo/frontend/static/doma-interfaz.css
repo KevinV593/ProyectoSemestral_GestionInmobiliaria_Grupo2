@@ -11,53 +11,122 @@
   height: auto;
 }
 
-.pantalla-acceso {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 100vh;
-}
-
-.panel-acceso,
 .portafolio-contenido {
   background: var(--doma-lavanda);
 }
 
-.panel-acceso {
+.pantalla-acceso {
+  display: grid;
+  grid-template-columns: 58fr 42fr;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: #eeeaf6;
+  color: #272330;
+}
+
+.panel-acceso, .panel-formulario {
   display: grid;
   place-items: center;
-  padding: 2rem;
+  padding: 1.5rem;
 }
 
 .panel-acceso img {
-  display: block;
-  width: auto;
-  max-width: min(100%, 32rem);
   height: auto;
-  max-height: min(43rem, calc(100svh - 4rem));
+  width: min(100%, 32rem);
+  max-height: calc(100svh - 4rem);
   object-fit: contain;
-  border-radius: 1rem;
+}
+
+.panel-formulario {
+  background: white;
+  border-radius: 1.5rem;
+  margin: 1.5rem 1.5rem 1.5rem 0;
 }
 
 .acceso {
-  align-self: center;
-  justify-self: center;
-  width: min(28rem, calc(100% - 3rem));
-  padding-block: 3rem;
+  width: min(100%, 24rem);
+  text-align: center;
 }
 
 .marca-acceso {
   display: block;
-  width: min(13rem, 100%);
+  width: min(13.75rem, 80%);
   height: auto;
-  margin: 0 auto 2rem;
+  margin: 0 auto 1rem;
 }
 
-.acceso .form-control {
-  min-height: 3rem;
+.acceso h1 {
+  font-size: clamp(1.6rem, 2.5vw, 2rem);
+  letter-spacing: -.035em;
+  font-weight: 700;
 }
 
-.acceso-invalido .form-control {
-  border-color: var(--bs-danger);
+.acceso section > p { margin: .5rem auto 2rem; color: #625c69; }
+.form-auth { display: grid; gap: .65rem; text-align: start; }
+.nombres-auth { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.campo-auth {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 2.9rem;
+  padding-inline: .9rem;
+  border: 1px solid #bab5c1;
+  border-radius: .65rem;
+  background: white;
+}
+
+.campo-auth input, .campo-auth select {
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  min-width: 0;
+  padding-block: .55rem;
+  border: 0;
+  background: transparent;
+}
+
+.campo-auth:focus-within { outline: 2px solid var(--doma-principal); }
+.campo-auth input:focus, .campo-auth select:focus { outline: none; }
+.campo-auth svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  color: #655f6b;
+}
+.ver-clave { display: grid; place-items: center; padding: .3rem; border: 0; background: transparent; }
+.acceso [hidden] { display: none; }
+.acceso-invalido .campo-auth, .campo-auth:has([aria-invalid="true"]) { border-color: #b32634; }
+.error-auth { display: block; margin: .2rem 0 0; color: #a01d2b; font-size: .875rem; }
+.accion-auth {
+  font: inherit;
+  display: grid;
+  place-items: center;
+  min-height: 3.25rem;
+  width: 100%;
+  border: 1px solid var(--doma-enfasis);
+  border-radius: .65rem;
+  background: var(--doma-enfasis);
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+}
+.accion-auth.secundaria { background: white; color: var(--doma-enfasis); }
+.accion-auth:hover { background: var(--doma-principal); color: white; }
+.acceso .pie-auth { margin: 1rem auto 0; font-size: .9rem; }
+.pie-auth a { color: var(--doma-enfasis); }
+.sello-auth {
+  width: 4rem;
+  margin: 1rem auto;
+  border-radius: 50%;
+  background: var(--doma-lavanda);
+  color: var(--doma-enfasis);
+  font-size: 2.5rem;
+}
+@media (max-width: 767px) {
+  .panel-formulario { margin: .75rem; padding: 1.25rem; }
 }
 
 .portafolio {
