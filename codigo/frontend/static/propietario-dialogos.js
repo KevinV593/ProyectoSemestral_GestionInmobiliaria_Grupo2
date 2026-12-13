@@ -14,13 +14,20 @@ function prepararRegistroContrato(formulario) {
     }
   };
   const actualizarPropiedad = () => {
-    formulario.querySelector("[data-estado-propiedad]").textContent = propiedad.selectedOptions[0]?.dataset.estado || "";
+    const seleccion = propiedad.selectedOptions[0];
+    formulario.querySelector("[data-estado-propiedad]").textContent = seleccion?.dataset.estado || "";
+    modalidad.value = seleccion?.dataset.codigo || "";
+    const aviso = propiedad.value && !modalidad.value
+      ? "Define la modalidad en la ficha de esta propiedad antes de registrar el contrato."
+      : "";
+    formulario.querySelector("#modalidad-inmueble").value = modalidad.selectedOptions[0]?.text || "";
+    formulario.querySelector("[data-aviso-modalidad]").textContent = aviso;
+    propiedad.setCustomValidity(aviso);
+    actualizarModalidad();
   };
   const actualizarVigencia = () => { fin.min = inicio.value; };
-  modalidad.addEventListener("change", actualizarModalidad);
   propiedad.addEventListener("change", actualizarPropiedad);
   inicio.addEventListener("input", actualizarVigencia);
-  actualizarModalidad();
   actualizarPropiedad();
   actualizarVigencia();
   documento.accept = ".pdf,application/pdf";
@@ -76,7 +83,7 @@ function prepararRevision(formulario) {
     evento.preventDefault();
     revision.replaceChildren();
     for (const etiqueta of campos) {
-      const campo = formulario.elements.namedItem(etiqueta.control?.name);
+      const campo = etiqueta.control;
       if (!campo || campo.disabled) continue;
       let valor = campo.value;
       if (campo instanceof HTMLSelectElement) valor = campo.value && campo.selectedOptions[0]?.textContent;
