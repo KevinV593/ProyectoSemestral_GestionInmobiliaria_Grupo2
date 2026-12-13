@@ -1,7 +1,15 @@
 {% extends "portal/base.html" %}
+{% load static %}
+{% block scripts %}
+  {{ block.super }}
+  {% if user.rol == "administrador" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
+{% endblock %}
 {% block titulo %}Contratos{% endblock %}
 {% block zona %}
-<h1 id="titulo-portafolio" class="h2">Contratos</h1>
+{% if propiedad %}
+  <a class="text-decoration-none" href="{% url 'propiedades:detalle' propiedad.pk %}">← Volver a la ficha de {{ propiedad.nombre }}</a>
+{% endif %}
+<h1 id="titulo-portafolio" class="h2">Contratos{% if propiedad %} de {{ propiedad.nombre }}{% endif %}</h1>
 <p class="text-body-secondary">Consulta contratos notarizados, sus versiones y fechas de vigencia.</p>
 <div class="d-flex flex-wrap gap-3 align-items-end mb-4">
   {% include "portal/filtro-inmueble.html" %}
