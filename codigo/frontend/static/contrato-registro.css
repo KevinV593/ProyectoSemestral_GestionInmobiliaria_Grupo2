@@ -1,0 +1,28 @@
+.contrato-campos { display: grid; gap: 1rem; }
+.contrato-campos label { display: inline-block; margin-bottom: .3rem; font-size: .92rem; }
+.contrato-par, [data-registro-contrato] .portal-datos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.contrato-propiedad, .contrato-archivo { background: #f5f1f8; border: 1px solid #e4daea; border-radius: .75rem; padding: .9rem 1rem; }
+.contrato-propiedad span { float: right; color: var(--doma-enfasis); }
+.contrato-archivo { border-style: dashed; }
+.contrato-archivo small { display: block; margin-top: .5rem; }
+[data-registro-contrato] .portal-dialogo-pie { margin-top: 1rem; }
+[data-registro-contrato] .portal-datos > div { padding-block: .75rem; border-bottom: 1px solid #e4daea; overflow-wrap: anywhere; }
+[data-registro-contrato] .portal-datos a { display: inline-block; margin-left: .75rem; color: var(--doma-enfasis); }
+[data-registro-contrato] [hidden] { display: none; }
+@media (max-width: 520px) {
+  .contrato-par, [data-registro-contrato] .portal-datos { grid-template-columns: 1fr; }
+}
+
+.renovacion-fila { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .75rem; margin: 0 0 1rem; }
+.renovacion-fila dt { font-size: .85rem; font-weight: 500; }
+.renovacion-fila dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
+.renovacion-fila.vigencia { padding: .85rem; border: 1px solid #e4daea; border-radius: .75rem; }
+.renovacion-fila.propuesta { display: none; background: #f5f1f8; }
+[data-renovacion]:has(.portal-datos:not([hidden])) .propuesta { display: grid; }
+[data-renovacion] .portal-dialogo-pie { margin-top: 1rem; }
+[data-renovacion] dd a { display: inline-block; margin-left: .75rem; }
+[data-renovacion] [hidden] { display: none; }
+@media (max-width: 480px) {
+  .renovacion-fila { grid-template-columns: 1fr; }
+  [data-renovacion] .portal-dialogo-pie { flex-wrap: wrap; }
+}

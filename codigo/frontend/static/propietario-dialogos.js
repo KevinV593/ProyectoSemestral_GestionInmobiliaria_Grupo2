@@ -3,14 +3,64 @@ dialogo.className = "portal-dialogo";
 dialogo.setAttribute("aria-labelledby", "titulo-dialogo-portal");
 document.body.append(dialogo);
 
+function prepararRegistroContrato(formulario) {
+  const {propiedad, modalidad, inicio, fin} = formulario.elements;
+  const bloque = formulario.querySelector("[data-anticresis]");
+  const actualizarModalidad = () => {
+    bloque.hidden = modalidad.value !== "anticresis";
+    for (const campo of bloque.querySelectorAll("input")) {
+      campo.disabled = bloque.hidden;
+      campo.required = !bloque.hidden;
+    }
+  };
+  const actualizarPropiedad = () => {
+    const seleccion = propiedad.selectedOptions[0];
+    formulario.querySelector("[data-estado-propiedad]").textContent = seleccion?.dataset.estado || "";
+    modalidad.value = seleccion?.dataset.codigo || "";
+    const aviso = propiedad.value && !modalidad.value
+      ? "Define la modalidad en la ficha de esta propiedad antes de registrar el contrato."
+      : "";
+    formulario.querySelector("#modalidad-inmueble").value = modalidad.selectedOptions[0]?.text || "";
+    formulario.querySelector("[data-aviso-modalidad]").textContent = aviso;
+    propiedad.setCustomValidity(aviso);
+    actualizarModalidad();
+  };
+  const actualizarVigencia = () => { fin.min = inicio.value; };
+  propiedad.addEventListener("change", actualizarPropiedad);
+  inicio.addEventListener("input", actualizarVigencia);
+  actualizarPropiedad();
+  actualizarVigencia();
+}
+
+function validarArchivoContrato(documento) {
+  documento.accept = ".pdf,application/pdf";
+  documento.addEventListener("change", () => {
+    const archivo = documento.files[0];
+    let error = "";
+    if (archivo && !/\.pdf$/i.test(archivo.name)) error = "Selecciona un archivo PDF.";
+    if (archivo?.size > 10 * 1024 * 1024) error = "El PDF debe pesar como máximo 10 MB.";
+    documento.setCustomValidity(error);
+  });
+}
+
 function prepararRevision(formulario) {
   if (!formulario) return;
+  const registro = formulario.hasAttribute("data-registro-contrato");
+  if (registro) prepararRegistroContrato(formulario);
+  const renovacion = formulario.hasAttribute("data-renovacion");
+  validarArchivoContrato(formulario.elements.documento);
+  const cancelar = formulario.querySelector("[data-cancelar]");
+  let urlPDF;
+  function liberarPDF() {
+    if (urlPDF) URL.revokeObjectURL(urlPDF);
+    urlPDF = null;
+  }
   const guardar = formulario.querySelector('button[type="submit"]');
   const campos = [...formulario.querySelectorAll("label[for]")];
   const titulo = formulario.previousElementSibling.querySelector("h1");
   const tituloOriginal = titulo.textContent;
   const pie = guardar.parentElement;
-  const edicion = [...formulario.children].filter((elemento) => elemento !== pie && elemento.type !== "hidden");
+  const edicion = [...formulario.children].filter((elemento) => elemento !== pie && !elemento.hasAttribute("data-resumen-vigencia") && elemento.type !== "hidden");
   const revision = document.createElement("dl");
   revision.className = "portal-datos mb-4";
   revision.hidden = true;
@@ -22,7 +72,10 @@ function prepararRevision(formulario) {
   corregir.hidden = true;
   guardar.before(corregir);
   guardar.textContent = "Revisar datos";
+  formulario.closest("dialog")?.addEventListener("close", liberarPDF, {once: true});
   corregir.addEventListener("click", () => {
+    liberarPDF();
+    cancelar.hidden = false;
     edicion.forEach((elemento) => { elemento.hidden = false; });
     revision.hidden = true;
     corregir.hidden = true;
@@ -34,27 +87,43 @@ function prepararRevision(formulario) {
     if (!revision.hidden) return;
     evento.preventDefault();
     revision.replaceChildren();
+    if (renovacion) {
+      const fin = formulario.elements.nueva_fecha_fin.value;
+      const salida = formulario.querySelector("[data-fin-renovado]");
+      salida.textContent = fin ? fin.split("-").reverse().join("/") : salida.dataset.finActual;
+    }
     for (const etiqueta of campos) {
-      const campo = formulario.elements.namedItem(etiqueta.control?.name);
-      if (!campo) continue;
+      const campo = etiqueta.control;
+      if (!campo || campo.disabled || (renovacion && campo.name === "nueva_fecha_fin")) continue;
       let valor = campo.value;
       if (campo instanceof HTMLSelectElement) valor = campo.value && campo.selectedOptions[0]?.textContent;
       if (campo.type === "file") valor = campo.files[0]?.name;
       if (campo.type === "checkbox") valor = campo.checked ? "Sí" : "No";
+      if (registro && campo.name === "fin" && !valor) valor = "Sin fecha de fin";
       if (!valor) continue;
       const par = document.createElement("div");
       const nombre = document.createElement("dt");
       const dato = document.createElement("dd");
       nombre.textContent = etiqueta.textContent.replace(/:$/, "");
       dato.textContent = valor;
+      if (campo.type === "file" && campo.files[0]) {
+        const enlace = document.createElement("a");
+        urlPDF = URL.createObjectURL(campo.files[0].slice(0, campo.files[0].size, "application/pdf"));
+        enlace.href = urlPDF;
+        enlace.target = "_blank";
+        enlace.rel = "noopener";
+        enlace.textContent = "Ver PDF";
+        dato.append(enlace);
+      }
       par.append(nombre, dato);
       revision.append(par);
     }
     edicion.forEach((elemento) => { elemento.hidden = true; });
     revision.hidden = false;
     corregir.hidden = false;
-    titulo.textContent = "Revisar datos del contrato";
-    guardar.textContent = "Confirmar y guardar";
+    cancelar.hidden = true;
+    titulo.textContent = renovacion ? "Revisar datos de la renovación" : "Revisar datos del contrato";
+    guardar.textContent = renovacion ? "Confirmar y guardar renovación" : "Confirmar y guardar";
     corregir.focus();
   });
 }

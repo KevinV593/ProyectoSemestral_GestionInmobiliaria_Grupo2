@@ -1,0 +1,13 @@
+<div class="campos-comision" data-form-comision data-inmueble="{{ request.GET.propiedad }}" data-mes="{{ request.GET.mes }}" data-vinculado="{{ form.is_bound|yesno:'si,no' }}" data-listado="{% url 'finanzas:comisiones' %}">
+  {{ form.non_field_errors }}
+  <div>{{ form.propiedad.label_tag }}{{ form.propiedad }}{{ form.propiedad.errors }}</div>
+  {% if form.porcentaje %}
+    <div>{{ form.porcentaje.label_tag }}{{ form.porcentaje }}{{ form.porcentaje.errors }}</div>
+    <small>El cálculo mensual se ejecuta al pulsar «Calcular comisión».</small>
+  {% else %}
+    <div>{{ form.mes.label_tag }}{{ form.mes }}{{ form.mes.errors }}</div>
+    <div><label for="{{ form.base.id_for_label }}">Base pactada (USD)</label>{{ form.base }}{{ form.base.errors }}</div>
+    <div>{{ form.base_confirmada }} {{ form.base_confirmada.label_tag }}{{ form.base_confirmada.errors }}</div>
+  {% endif %}
+  <p hidden role="alert" class="text-danger"></p>
+</div>

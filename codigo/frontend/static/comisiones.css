@@ -1,0 +1,13 @@
+.panel-comisiones { border: 1px solid #e3dceb; border-radius: .85rem; background: white; }
+.panel-comisiones section { padding: clamp(1rem, 3vw, 2rem); }
+.panel-comisiones section + section { border-top: 1px solid #e3dceb; }
+.panel-comisiones header, .comision-tasa { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.panel-comisiones header { margin-bottom: 1rem; }
+.panel-comisiones h2 { margin: 0; font-size: 1.15rem; }
+.comision-tasa, .comision-aviso, .comision-resultado, .comision-operacion { padding: 1rem; border-radius: .65rem; background: #f5f1f8; }
+.comision-tasa, .comision-tasa dd, .comision-resultado dd { margin: 0; }
+.comision-tasa dd, .comision-resultado div:last-child dd { color: var(--doma-enfasis); font-weight: 700; }
+.comision-resultado div { padding: .85rem; background: white; border-radius: .55rem; }
+.comision-resultado dt { font-weight: 500; font-size: .9rem; }
+.comision-operacion { text-align: end; }
+.campos-comision { display: grid; gap: .9rem; margin-bottom: 1rem; }

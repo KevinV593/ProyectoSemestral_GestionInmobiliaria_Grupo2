@@ -1,0 +1,25 @@
+<template data-panel-zona>
+  <form class="bien-panel">
+    <h2 class="h5">Nueva zona</h2>
+    <label>Inventario<select class="form-select" name="inventario" required></select></label>
+    <label>Tipo de zona<select class="form-select" name="tipo">
+      <option>Sala</option><option>Cocina</option><option>Dormitorio</option><option>Baño</option><option>Otra</option>
+    </select></label>
+    <label hidden>Número de dormitorio<input name="numero" class="form-control" type="number" min="1" step="1" value="1"></label>
+    <label hidden>Nombre de la zona<input name="otro" class="form-control" maxlength="100"></label>
+    <output aria-live="polite"></output>
+    <p role="alert" hidden></p>
+    <footer><button type="button" data-volver class="btn btn-outline-secondary">Cancelar</button>
+      <button class="btn btn-doma">Guardar zona</button></footer>
+  </form>
+</template>
+<template data-panel-articulo>
+  <form class="bien-panel">
+    <h2 class="h5">Nuevo artículo</h2>
+    <label>Nombre del artículo<input name="articulo" class="form-control" required maxlength="120"></label>
+    <div><small>Coincidencias en las sugerencias</small><div data-coincidencias></div></div>
+    <small>El nombre se registra al guardar el bien.</small>
+    <footer><button type="button" data-volver class="btn btn-outline-secondary">Cancelar</button>
+      <button class="btn btn-doma">Usar artículo</button></footer>
+  </form>
+</template>

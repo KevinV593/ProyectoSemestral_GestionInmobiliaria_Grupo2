@@ -1,7 +1,16 @@
 {% extends "portal/base.html" %}
+{% load static %}
+{% block scripts %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'contrato-registro.css' %}">
+  {% if user.rol == "administrador" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
+{% endblock %}
 {% block titulo %}Contratos{% endblock %}
 {% block zona %}
-<h1 id="titulo-portafolio" class="h2">Contratos</h1>
+{% if propiedad %}
+  <a class="text-decoration-none" href="{% url 'propiedades:detalle' propiedad.pk %}">← Volver a la ficha de {{ propiedad.nombre }}</a>
+{% endif %}
+<h1 id="titulo-portafolio" class="h2">Contratos{% if propiedad %} de {{ propiedad.nombre }}{% endif %}</h1>
 <p class="text-body-secondary">Consulta contratos notarizados, sus versiones y fechas de vigencia.</p>
 <div class="d-flex flex-wrap gap-3 align-items-end mb-4">
   {% include "portal/filtro-inmueble.html" %}
@@ -15,6 +24,9 @@
         <span class="estado estado-{{ contrato.modalidad }}">{{ contrato.get_modalidad_display }}</span>
       </div>
       <div class="d-flex flex-wrap gap-2 align-items-start">
+        {% if user.rol == "propietario" or perms.inventario.view_inventario %}{% if contrato.amoblado and contrato.inventario %}
+          <a class="btn btn-outline-secondary" href="{% url 'inventario:listado' %}?propiedad={{ contrato.propiedad_id }}&amp;inventario={{ contrato.inventario.pk }}">Ver inventario</a>
+        {% endif %}{% endif %}
         {% with version=contrato.versiones.all.0 %}
           {% if version %}<a class="btn btn-outline-secondary" href="{% url 'contratos:descargar' version.pk %}">Descargar PDF</a>{% endif %}
         {% endwith %}
