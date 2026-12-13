@@ -1,0 +1,8 @@
+.inventario-bien { display: grid; gap: .75rem; margin-bottom: 1rem; }
+.bien-contrato, .bien-zona { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.bien-contrato { background: #f5f1f8; padding: .85rem 1rem; border: 1px solid #e4daea; border-radius: .7rem; }
+.inventario-bien label, .inventario-bien small { font-size: .9rem; }
+.bien-zona { margin-bottom: -.5rem; }
+.bien-zona a { color: var(--doma-enfasis); }
+.bien-valores { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .75rem; }
+@media (max-width: 520px) { .bien-valores { grid-template-columns: 1fr; } }

@@ -24,6 +24,9 @@
         <span class="estado estado-{{ contrato.modalidad }}">{{ contrato.get_modalidad_display }}</span>
       </div>
       <div class="d-flex flex-wrap gap-2 align-items-start">
+        {% if user.rol == "propietario" or perms.inventario.view_inventario %}{% if contrato.amoblado and contrato.inventario %}
+          <a class="btn btn-outline-secondary" href="{% url 'inventario:listado' %}?propiedad={{ contrato.propiedad_id }}&amp;inventario={{ contrato.inventario.pk }}">Ver inventario</a>
+        {% endif %}{% endif %}
         {% with version=contrato.versiones.all.0 %}
           {% if version %}<a class="btn btn-outline-secondary" href="{% url 'contratos:descargar' version.pk %}">Descargar PDF</a>{% endif %}
         {% endwith %}

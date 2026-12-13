@@ -2,6 +2,7 @@
 {% load static %}
 {% block scripts %}
   {{ block.super }}
+  {% if request.resolver_match.view_name == "inventario:bien" %}<link rel="stylesheet" href="{% static 'inventario-bien.css' %}">{% endif %}
   {% if revisar_contrato %}
     <link rel="stylesheet" href="{% static 'contrato-registro.css' %}">
     {% if user.rol != "propietario" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
@@ -11,7 +12,7 @@
 {% block zona %}
 <article data-formulario-portal class="bg-white rounded-3">
   <header class="portal-dialogo-cabecera d-flex justify-content-between align-items-center gap-3">
-    <h1 id="titulo-portafolio" class="h5 mb-0">{% if request.resolver_match.view_name == "contratos:nuevo" %}Registrar contrato{% elif request.resolver_match.view_name == "contratos:version" %}Renovar contrato{% else %}{{ encabezado }}{% endif %}</h1>
+    <h1 id="titulo-portafolio" class="h5 mb-0">{% if request.resolver_match.view_name == "contratos:nuevo" %}Registrar contrato{% elif request.resolver_match.view_name == "contratos:version" %}Renovar contrato{% elif request.resolver_match.view_name == "inventario:bien" %}Agregar bien{% else %}{{ encabezado }}{% endif %}</h1>
   </header>
   <form method="post" action="{{ request.get_full_path }}" enctype="multipart/form-data" class="panel-gestion"{% if request.resolver_match.view_name == "contratos:nuevo" %} data-registro-contrato data-revisar-contrato{% elif request.resolver_match.view_name == "contratos:version" %} data-renovacion data-revisar-contrato{% endif %}>
     {% csrf_token %}
@@ -33,6 +34,8 @@
         {% include "contratos/campos_registro.html" %}
       {% elif request.resolver_match.view_name == "contratos:version" %}
         {% include "contratos/renovacion.html" with contrato=view.contrato %}
+      {% elif request.resolver_match.view_name == "inventario:bien" %}
+        {% include "inventario/campos_bien.html" %}
       {% else %}
         {% include "portal/campos.html" %}
       {% endif %}
@@ -44,7 +47,7 @@
     {% endif %}
     <div class="portal-dialogo-pie d-flex justify-content-end gap-2">
       <a data-cancelar class="btn btn-outline-secondary" href="{{ volver }}">Cancelar</a>
-      <button class="btn {% if confirmar_eliminacion or confirmar_eliminar_movimiento %}btn-danger{% else %}btn-doma{% endif %}" type="submit">{% if confirmar_eliminacion or confirmar_eliminar_movimiento %}Confirmar eliminación{% elif encabezado == "Cerrar período mensual" %}Confirmar cierre{% else %}Guardar{% endif %}</button>
+      <button class="btn {% if confirmar_eliminacion or confirmar_eliminar_movimiento %}btn-danger{% else %}btn-doma{% endif %}" type="submit">{% if confirmar_eliminacion or confirmar_eliminar_movimiento %}Confirmar eliminación{% elif encabezado == "Cerrar período mensual" %}Confirmar cierre{% elif request.resolver_match.view_name == "inventario:bien" %}Guardar bien{% else %}Guardar{% endif %}</button>
     </div>
   </form>
 </article>
