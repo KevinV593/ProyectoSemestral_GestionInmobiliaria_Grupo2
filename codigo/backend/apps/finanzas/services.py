@@ -68,12 +68,19 @@ def eliminar_movimiento(movimiento):
 
 
 @transaction.atomic
-def registrar_informe(propiedad, mes, administrador, **datos):
+def registrar_informe(propiedad, mes, administrador, reservas=(), **datos):
     periodo = periodo_abierto(propiedad, mes)
     if InformeExterno.objects.filter(periodo=periodo, administrador__iexact=administrador).exists():
         raise ValidationError("Este administrador externo ya tiene un informe en el período.")
     informe = InformeExterno(periodo=periodo, administrador=administrador, **datos)
-    return guardar_con_pdf(informe, "respaldo")
+    guardar_con_pdf(informe, "respaldo")
+    try:
+        ReservaExterna.objects.bulk_create(ReservaExterna(informe=informe, **fila) for fila in reservas)
+    except Exception:
+        if informe.respaldo:
+            informe.respaldo.storage.delete(informe.respaldo.name)
+        raise
+    return informe
 
 
 @transaction.atomic

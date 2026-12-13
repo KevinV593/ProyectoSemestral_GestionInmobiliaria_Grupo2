@@ -13,6 +13,7 @@ class EditarPropiedadForm(forms.ModelForm):
         model = Propiedad
         fields = (
             "nombre",
+            "direccion",
             "tipo_propiedad",
             "superficie_m2",
             "anio_adquisicion",

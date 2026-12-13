@@ -50,9 +50,28 @@ class CerrarPeriodoForm(SeleccionPeriodoForm):
 
 
 class InformeExternoForm(SeleccionPeriodoForm, forms.ModelForm):
+    reservas = forms.JSONField(required=False, widget=forms.HiddenInput)
+
     class Meta:
         model = InformeExterno
         fields = ("propiedad", "mes", "administrador", "monto_total", "respaldo")
+
+    def clean_reservas(self):
+        filas = self.cleaned_data["reservas"]
+        if filas is None:
+            return []
+        if not isinstance(filas, list) or len(filas) > 100:
+            raise forms.ValidationError("Ingresa un máximo de 100 reservas por informe.")
+        reservas = []
+        for indice, fila in enumerate(filas, 1):
+            if not isinstance(fila, dict):
+                raise forms.ValidationError(f"La reserva {indice} es inválida.")
+            formulario = DetalleReservaExternaForm(fila)
+            if not formulario.is_valid():
+                errores = " ".join(str(error) for campo in formulario.errors.values() for error in campo)
+                raise forms.ValidationError(f"Reserva {indice}: {errores}")
+            reservas.append(formulario.cleaned_data)
+        return reservas
 
 
 class ReservaExternaForm(FormularioPortalMixin, forms.ModelForm):
@@ -67,3 +86,8 @@ class ReservaExternaForm(FormularioPortalMixin, forms.ModelForm):
         if entrada and salida and salida < entrada:
             self.add_error("salida", "La salida debe ser igual o posterior a la entrada.")
         return datos
+
+
+class DetalleReservaExternaForm(ReservaExternaForm):
+    class Meta(ReservaExternaForm.Meta):
+        exclude = ("informe",)

@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+import json
 from secrets import token_urlsafe
 from tempfile import TemporaryDirectory
 
@@ -11,7 +12,7 @@ from django.urls import reverse
 
 from apps.contratos.models import Contrato
 from apps.finanzas.models import InformeExterno, Liquidacion, Movimiento, Periodo, ReservaExterna
-from apps.inventario.models import Bien, Inventario, Zona
+from apps.inventario.models import Bien, Incidencia, Inventario, Zona
 from apps.usuarios.models import Usuario
 
 from .models import Propiedad, Titularidad
@@ -38,6 +39,44 @@ class ModulosAdministradorTests(TestCase):
 
     def setUp(self):
         self.client.force_login(self.admin)
+
+    def test_registro_publico_crea_solo_propietarios(self):
+        self.client.logout()
+        ruta = reverse("usuarios:registro")
+        clave = token_urlsafe(24)
+        datos = {"nombres": "Ana", "apellidos": "Ejemplo", "cedula": "0900000123",
+                 "email": "ANA@example.test", "clave": clave, "confirmacion": clave, "rol": "administrador"}
+        respuesta = self.client.post(ruta, datos, follow=True)
+        self.assertContains(respuesta, "Ya puedes ingresar")
+        usuario = Usuario.objects.get(email="ana@example.test")
+        self.assertEqual(usuario.rol, Usuario.Rol.PROPIETARIO)
+        self.assertFalse(usuario.is_staff or usuario.is_superuser)
+        self.assertTrue(self.client.login(email=usuario.email, password=clave))
+        self.assertContains(self.client.post(ruta, datos), "ya están registrados")
+
+    def test_registro_de_incidencia_con_fecha(self):
+        ruta = reverse("inventario:incidencia")
+        datos = {"propiedad": self.propiedad.pk, "descripcion": "Fuga ficticia"}
+        self.assertContains(self.client.post(ruta, datos), 'name="fecha"')
+        self.assertFalse(Incidencia.objects.exists())
+        self.assertEqual(self.client.post(ruta, datos | {"fecha": "2026-12-08"}).status_code, 302)
+        self.assertEqual(Incidencia.objects.get().fecha, date(2026, 12, 8))
+
+    def test_informe_con_reservas_valida_todas_antes_de_guardar(self):
+        ruta = reverse("finanzas:informe")
+        datos = {"propiedad": self.propiedad.pk, "mes": "2026-12",
+                 "administrador": "Administración ficticia", "monto_total": "800"}
+        reserva = {"plataforma": "Ficticia", "entrada": "2026-12-08", "salida": "2026-12-12", "monto": "400"}
+        respuesta = self.client.post(ruta, datos | {
+            "reservas": json.dumps([reserva, reserva | {"salida": "2026-12-07"}]),
+        })
+        self.assertContains(respuesta, "Reserva 2")
+        self.assertFalse(InformeExterno.objects.exists())
+        self.assertFalse(ReservaExterna.objects.exists())
+        self.assertEqual(self.client.post(ruta, datos | {
+            "reservas": json.dumps([reserva, reserva]),
+        }).status_code, 302)
+        self.assertEqual(ReservaExterna.objects.filter(informe=InformeExterno.objects.get()).count(), 2)
 
     def test_contador_entra_al_consolidado_y_solamente_consulta_finanzas(self):
         clave = token_urlsafe(20)

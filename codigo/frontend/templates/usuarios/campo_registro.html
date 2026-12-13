@@ -2,11 +2,13 @@
   <div class="campo-auth">
     {% if icono %}<svg aria-hidden="true"><use href="#{{ icono }}"/></svg>{% endif %}
     <label class="visually-hidden" for="{{ campo }}">{{ etiqueta }}</label>
-    <input id="{{ campo }}" type="{{ tipo }}" placeholder="{{ etiqueta }}" required aria-describedby="error-{{ campo }}"
+    <input id="{{ campo }}" name="{{ campo }}" type="{{ tipo }}" placeholder="{{ etiqueta }}" required aria-describedby="error-{{ campo }}"
+           {% if tipo != "password" %}value="{{ campo_vinculado.value|default_if_none:'' }}"{% endif %}
            {% if autocompletar %}autocomplete="{{ autocompletar }}"{% endif %}
            {% if campo == "cedula" %}inputmode="numeric" pattern="[0-9]{10}"{% endif %}
            {% if campo == "clave" %}minlength="8"{% endif %}>
     {% if tipo == "password" %}{% include "usuarios/ver_clave.html" with campo=campo %}{% endif %}
   </div>
   <small class="error-auth" id="error-{{ campo }}" hidden></small>
+  {{ campo_vinculado.errors }}
 </div>

@@ -11,10 +11,10 @@
   <div class="panel-formulario">
     <div class="acceso">
       <img class="marca-acceso" src="{% static 'imagenes/doma-logo.png' %}" alt="Doma" width="1028" height="315">
-      <section id="acceso" aria-labelledby="titulo-acceso">
+      <section id="acceso" aria-labelledby="titulo-acceso"{% if registro_form or registro_creado %} hidden{% endif %}>
         <h1 id="titulo-acceso" tabindex="-1">Bienvenido a Doma</h1>
         <p>Tus propiedades y arrendamientos en un solo lugar</p>
-        <form method="post" class="form-auth{% if form.errors %} acceso-invalido{% endif %}">
+        <form method="post" action="{% url 'usuarios:acceso' %}" class="form-auth{% if form.errors %} acceso-invalido{% endif %}">
           {% csrf_token %}
           <label class="campo-auth">
             <span class="visually-hidden">Correo electrónico</span>

@@ -29,19 +29,20 @@
           {% endfor %}
         </div>
         <h2>2. Infraestructura</h2>
-        <div data-editor-infra hidden>
+        <div data-editor-infra data-restaurar="{{ request.POST.infra_editor|default:'no' }}" hidden>
+          <input type="hidden" name="infra_editor" value="no">
           <div class="alta-contadores">
-            <label>Dormitorios<input type="number" class="form-control" min="0" step="1" value="0" data-cantidad="dormitorios"></label>
-            <label>Baños<input type="number" class="form-control" min="0" step="1" value="0" data-cantidad="baños"></label>
-            <label>Estacionamientos<input type="number" class="form-control" min="0" step="1" value="0" data-cantidad="estacionamientos"></label>
+            <label>Dormitorios<input type="number" name="infra_dormitorios" class="form-control" min="0" step="1" value="{{ request.POST.infra_dormitorios|default:'0' }}" data-cantidad="dormitorios"></label>
+            <label>Baños<input type="number" name="infra_banos" class="form-control" min="0" step="1" value="{{ request.POST.infra_banos|default:'0' }}" data-cantidad="baños"></label>
+            <label>Estacionamientos<input type="number" name="infra_estacionamientos" class="form-control" min="0" step="1" value="{{ request.POST.infra_estacionamientos|default:'0' }}" data-cantidad="estacionamientos"></label>
           </div>
           <div class="alta-extras">
-            <label><input type="checkbox" data-extra="balcón"> Balcón</label>
-            <label><input type="checkbox" data-extra="bodega"> Bodega</label>
-            <label><input type="checkbox" data-extra="ascensor"> Ascensor</label>
+            <label><input type="checkbox" name="infra_balcon" data-extra="balcón"{% if request.POST.infra_balcon %} checked{% endif %}> Balcón</label>
+            <label><input type="checkbox" name="infra_bodega" data-extra="bodega"{% if request.POST.infra_bodega %} checked{% endif %}> Bodega</label>
+            <label><input type="checkbox" name="infra_ascensor" data-extra="ascensor"{% if request.POST.infra_ascensor %} checked{% endif %}> Ascensor</label>
             <button type="button" class="btn btn-link p-0" data-agregar>+ Añadir detalle</button>
           </div>
-          <label hidden data-detalle>Detalle adicional<input class="form-control" type="text"></label>
+          <label hidden data-detalle>Detalle adicional<input class="form-control" type="text" name="infra_detalle" value="{{ request.POST.infra_detalle }}"></label>
         </div>
         <label for="{{ form.infraestructura.id_for_label }}">Resumen de infraestructura</label>
         {{ form.infraestructura }}{{ form.infraestructura.errors }}
@@ -77,6 +78,7 @@
       </div>
       <h2>1. Datos de la propiedad</h2>
       <dl class="confirmacion-datos">
+        <div><dt>Dirección</dt><dd data-resumen="direccion"></dd></div>
         <div><dt>Superficie</dt><dd data-resumen="superficie_m2"></dd></div>
         <div><dt>Año de adquisición</dt><dd data-resumen="anio_adquisicion"></dd></div>
         <div><dt>Valor de adquisición</dt><dd data-resumen="valor_adquisicion"></dd></div>

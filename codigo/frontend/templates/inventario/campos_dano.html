@@ -23,7 +23,7 @@
   </div>
   <div><label for="{{ form.descripcion.id_for_label }}">Descripción del daño *</label>{{ form.descripcion }}{{ form.descripcion.errors }}</div>
   <div class="dano-fila">
-    <div>{% if form.fecha %}{{ form.fecha.label_tag }}{{ form.fecha }}{{ form.fecha.errors }}{% else %}<label>Fecha<input class="form-control" disabled placeholder="Pendiente de soporte en el sistema"></label>{% endif %}</div>
+    <div>{{ form.fecha.label_tag }}{{ form.fecha }}{{ form.fecha.errors }}</div>
     <div>{{ form.responsable.label_tag }}{{ form.responsable }}{{ form.responsable.errors }}</div>
     <div><label for="{{ form.monto.id_for_label }}">Monto del daño (USD)</label>{{ form.monto }}{{ form.monto.errors }}</div>
     <div><label for="{{ form.factura.id_for_label }}">Factura en PDF</label>{{ form.factura }}{{ form.factura.errors }}<small>PDF opcional · Máximo 10 MB</small></div>

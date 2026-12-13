@@ -46,7 +46,9 @@ def agregar_version(contrato, documento, nueva_fecha_fin=None):
 
 @transaction.atomic
 def registrar_contrato(documento, propiedad, inicio, fin, **datos):
-    Propiedad.objects.select_for_update().get(pk=propiedad.pk)
+    propiedad = Propiedad.objects.select_for_update().get(pk=propiedad.pk)
+    if propiedad.estado in dict(Contrato._meta.get_field("modalidad").choices) and datos["modalidad"] != propiedad.estado:
+        raise ValidationError("La modalidad del contrato debe coincidir con la de la propiedad.")
     if contratos_superpuestos(propiedad, inicio, fin):
         raise ValidationError("Ya existe un contrato que se superpone con estas fechas.")
     contrato = Contrato.objects.create(propiedad=propiedad, inicio=inicio, fin=fin, **datos)

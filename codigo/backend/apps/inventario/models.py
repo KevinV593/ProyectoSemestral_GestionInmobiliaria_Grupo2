@@ -40,6 +40,7 @@ class Bien(models.Model):
 class Incidencia(models.Model):
     propiedad = models.ForeignKey("propiedades.Propiedad", on_delete=models.PROTECT)
     bien = models.ForeignKey(Bien, on_delete=models.PROTECT, blank=True, null=True)
+    fecha = models.DateField(null=True, blank=True)
     descripcion = models.TextField("descripción")
     responsable = models.CharField(max_length=120, blank=True)
     monto = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("0"))], null=True, blank=True)

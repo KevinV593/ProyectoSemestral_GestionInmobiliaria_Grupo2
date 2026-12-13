@@ -17,6 +17,7 @@ class Propiedad(models.Model):
         EN_REPARACION = "en_reparacion", "En reparación"
 
     nombre = models.CharField(max_length=150)
+    direccion = models.CharField("dirección", max_length=255, blank=True)
     tipo_propiedad = models.CharField(max_length=50)
     superficie_m2 = models.DecimalField(max_digits=12, decimal_places=2)
     anio_adquisicion = models.PositiveSmallIntegerField("año de adquisición")

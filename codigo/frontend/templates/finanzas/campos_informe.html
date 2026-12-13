@@ -1,6 +1,7 @@
-<div class="mov-campos" data-informe data-consulta="{{ perms.finanzas.view_informeexterno|yesno:'si,no' }}" data-propiedad="{{ request.GET.propiedad }}" data-mes="{{ request.GET.mes }}" data-vinculado="{{ form.is_bound|yesno:'si,no' }}" data-reserva="{% url 'finanzas:reserva' %}" data-lista="{% url 'finanzas:movimientos' %}">
+<div class="mov-campos" data-informe data-propiedad="{{ request.GET.propiedad }}" data-mes="{{ request.GET.mes }}" data-vinculado="{{ form.is_bound|yesno:'si,no' }}" data-lista="{% url 'finanzas:movimientos' %}">
   {{ form.non_field_errors }}
-  <fieldset class="mov-par" data-cabecera>
+  {{ form.reservas.errors }}
+  <fieldset class="mov-par">
     <div><label for="{{ form.propiedad.id_for_label }}">Propiedad <span class="estado estado-libre" data-estado hidden></span></label>
       <select class="form-select" name="{{ form.propiedad.html_name }}" id="{{ form.propiedad.id_for_label }}" required>
         <option value="">Selecciona una propiedad</option>
@@ -31,5 +32,4 @@
   {% endif %}
   <div class="mov-archivo"><label for="{{ form.respaldo.id_for_label }}">PDF de respaldo (opcional)</label>{{ form.respaldo }}{{ form.respaldo.errors }}<small>Formato PDF · Máximo 10 MB</small></div>
   <p hidden role="status" data-aviso></p>
-  <a hidden data-consultar>Consultar el período guardado</a>
 </div>

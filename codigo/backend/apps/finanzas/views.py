@@ -1,6 +1,7 @@
 from urllib.parse import urlencode
 
 from django import forms
+from django.core.exceptions import PermissionDenied
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -127,8 +128,13 @@ class InformeExternoView(OperacionPortafolioView):
     campos_propiedad = {"propiedad": "pk"}
 
     def guardar(self, datos):
+        if datos["reservas"] and not self.request.user.has_perm("finanzas.add_reservaexterna"):
+            raise PermissionDenied
         informe = registrar_informe(**datos)
-        return url_periodo("finanzas:movimientos", informe.periodo)
+        destino = url_periodo("finanzas:movimientos", informe.periodo)
+        if self.request.user.has_perm("finanzas.view_informeexterno"):
+            return f"{destino}#informe-{informe.pk}"
+        return destino
 
 
 class ReservaExternaView(OperacionPortafolioView):
