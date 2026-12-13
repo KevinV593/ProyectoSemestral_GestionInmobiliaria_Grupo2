@@ -1,34 +1,50 @@
 {% extends "portal/base.html" %}
+{% load static %}
+{% block scripts %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'comisiones.css' %}">
+  <script defer src="{% static 'comisiones.js' %}"></script>
+  {% if user.rol == "administrador" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
+{% endblock %}
 {% block titulo %}Comisiones{% endblock %}
 {% block zona %}
-<h1 id="titulo-portafolio" class="h2 mb-4">Comisiones</h1>
+<h1 id="titulo-portafolio" class="h2">Comisiones</h1>
+{% if propiedad %}<p>{{ propiedad.nombre }} <span class="estado estado-{{ propiedad.estado }}">{{ propiedad.get_estado_display }}</span></p>{% endif %}
 {% include "portal/filtro-periodo.html" %}
-{% if user.rol == "administrador" %}
-<div class="d-flex flex-wrap gap-2 mb-4">
-  {% if perms.finanzas.change_configuracioncomision %}<a class="btn btn-outline-secondary" href="{% url 'finanzas:configurar' %}">Configurar porcentaje</a>{% endif %}
-  {% if perms.finanzas.add_liquidacion %}<a class="btn btn-doma" href="{% url 'finanzas:calcular' %}">Calcular comisión</a>{% endif %}
-</div>
-{% endif %}
 {% if propiedad %}
-<article class="panel-gestion">
-  <h2 class="h5">Configuración · {{ propiedad }}</h2>
-  <dl class="portal-metricas">
-    <div class="portal-metrica portal-metrica-destacada"><dt>Porcentaje vigente</dt><dd>{% if configuracion %}{{ configuracion.porcentaje|floatformat:"-2" }} %{% else %}Sin configurar{% endif %}</dd></div>
-  </dl>
-  <hr class="my-4">
-  <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
-    <h2 class="h5">Cálculo mensual · {{ mes|date:"F Y"|capfirst }}</h2>
-    <span class="estado estado-libre">{% if periodo.cerrado_en %}Cerrado{% else %}Abierto{% endif %}</span>
-  </div>
-  {% if liquidacion %}
-    <dl class="portal-metricas">
-      <div class="portal-metrica"><dt>Base validada</dt><dd>USD {{ liquidacion.base|floatformat:"2g" }}</dd></div>
-      <div class="portal-metrica"><dt>Porcentaje aplicado</dt><dd>{{ liquidacion.porcentaje|floatformat:"-2" }} %</dd></div>
-      <div class="portal-metrica portal-metrica-destacada"><dt>Comisión calculada</dt><dd>USD {{ liquidacion.monto|floatformat:"2g" }}</dd></div>
-    </dl>
-  {% else %}<p class="mb-0">Sin comisión registrada para este período.</p>{% endif %}
+<article class="panel-comisiones" data-seleccion="{{ propiedad.pk }}" data-tasa="{{ configuracion.porcentaje|floatformat:'-2u' }}" data-base="{{ liquidacion.base|floatformat:'2u' }}">
+  <section>
+    <header><h2>Configuración</h2>
+      {% if user.rol == "administrador" and perms.finanzas.change_configuracioncomision %}
+        {% if configuracion or perms.finanzas.add_configuracioncomision %}
+          <a data-dialogo-portal class="btn btn-outline-secondary" href="{% url 'finanzas:configurar' %}{% querystring %}">Configurar porcentaje</a>
+        {% endif %}
+      {% endif %}
+    </header>
+    <dl class="comision-tasa"><dt>Porcentaje vigente</dt><dd>{% if configuracion %}{{ configuracion.porcentaje|floatformat:"-2" }} %{% else %}Sin configurar{% endif %}</dd></dl>
+  </section>
+  <section>
+    <header><h2>Cálculo mensual</h2><span>{{ mes|date:"F Y"|capfirst }} · <strong>{% if periodo.cerrado_en %}Cerrado{% else %}Abierto{% endif %}</strong></span></header>
+    {% if periodo.cerrado_en %}<p class="comision-aviso">Este período está cerrado. La liquidación es de solo lectura.</p>{% endif %}
+    {% if liquidacion %}
+      <dl class="portal-metricas comision-resultado">
+        <div><dt>Base validada</dt><dd>USD {{ liquidacion.base|floatformat:"2g" }}</dd></div>
+        <div><dt>Porcentaje aplicado</dt><dd>{{ liquidacion.porcentaje|floatformat:"-2" }} %</dd></div>
+        <div><dt>Comisión calculada</dt><dd>USD {{ liquidacion.monto|floatformat:"2g" }}</dd></div>
+      </dl>
+      <p class="comision-operacion">USD {{ liquidacion.base|floatformat:"2g" }} × {{ liquidacion.porcentaje|floatformat:"-2" }} % = <strong>USD {{ liquidacion.monto|floatformat:"2g" }}</strong></p>
+    {% elif periodo.cerrado_en %}<p>Sin comisión registrada para este período.</p>
+    {% elif configuracion %}<p>Base de cálculo pendiente de confirmación.</p>
+    {% else %}<p>Se requiere un porcentaje configurado para calcular la comisión.</p>{% endif %}
+    {% if user.rol == "administrador" and configuracion and not periodo.cerrado_en and perms.finanzas.add_liquidacion %}
+      {% if not liquidacion or perms.finanzas.change_liquidacion %}
+        <a data-dialogo-portal class="btn btn-doma" href="{% url 'finanzas:calcular' %}{% querystring %}">{% if liquidacion %}Recalcular comisión{% else %}Calcular comisión{% endif %}</a>
+      {% endif %}
+    {% endif %}
+  </section>
 </article>
 {% else %}
+<p>Selecciona una propiedad y un mes para consultar su comisión.</p>
 <h2 class="h5">Porcentajes por propiedad</h2>
 <ul>{% for regla in configuraciones %}<li>{{ regla.propiedad }} · {{ regla.porcentaje }} %</li>{% empty %}<li>Sin porcentajes configurados.</li>{% endfor %}</ul>
 <h2 class="h5 mt-4">Liquidaciones</h2>
