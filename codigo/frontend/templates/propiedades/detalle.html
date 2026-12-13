@@ -1,4 +1,9 @@
 {% extends "portal/base.html" %}
+{% load static %}
+{% block scripts %}
+  {{ block.super }}
+  {% if user.rol == "administrador" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
+{% endblock %}
 {% block titulo %}{{ propiedad.nombre }}{% endblock %}
 {% block zona %}
 <a href="{% url 'propiedades:listado' %}" class="text-decoration-none">← Volver al listado</a>
@@ -7,7 +12,7 @@
     <h1 id="titulo-portafolio" class="h2 mb-0">{{ propiedad.nombre }}</h1>
     <span class="estado estado-{{ propiedad.estado }}">{{ propiedad.get_estado_display }}</span>
   </div>
-  {% if perms.propiedades.change_propiedad %}<a class="btn btn-doma" href="{% url 'propiedades:editar' propiedad.pk %}">Editar propiedad</a>{% endif %}
+  {% if perms.propiedades.change_propiedad %}<a class="btn btn-doma" data-dialogo-portal href="{% url 'propiedades:editar' propiedad.pk %}">Editar propiedad</a>{% endif %}
 </div>
 <nav class="portal-pestanas mb-4" aria-label="Información de la propiedad">
   <a href="?" {% if pestana == "general" %}aria-current="page"{% endif %}>Información general</a>

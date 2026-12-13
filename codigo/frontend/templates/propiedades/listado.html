@@ -51,7 +51,7 @@
               <td><span class="estado estado-{{ propiedad.estado }}">{{ propiedad.get_estado_display }}</span></td>
               <td>
                 <a href="{% url 'propiedades:detalle' propiedad.pk %}">Ver detalle</a>
-                {% if perms.propiedades.change_propiedad %}<a href="{% url 'propiedades:editar' propiedad.pk %}">Editar</a>{% endif %}
+                {% if perms.propiedades.change_propiedad %}<a data-dialogo-portal href="{% url 'propiedades:editar' propiedad.pk %}">Editar</a>{% endif %}
               </td>
             </tr>
           {% empty %}
@@ -75,7 +75,7 @@
           <div class="tarjeta-propiedad-pie d-flex justify-content-end flex-wrap gap-3">
             <a href="{% url 'propiedades:detalle' propiedad.pk %}">Ver detalle <span aria-hidden="true">→</span></a>
             {% if perms.propiedades.change_propiedad %}
-              <a href="{% url 'propiedades:editar' propiedad.pk %}">Editar</a>
+              <a data-dialogo-portal href="{% url 'propiedades:editar' propiedad.pk %}">Editar</a>
             {% endif %}
           </div>
         </li>
