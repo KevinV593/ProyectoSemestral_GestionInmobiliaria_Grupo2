@@ -1,27 +1,45 @@
 {% extends "portal/base.html" %}
-{% block titulo %}Reportes{% endblock %}
+{% load static %}
+{% block scripts %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'reporte-mensual.css' %}">
+  {% if user.rol == "administrador" and perms.finanzas.change_periodo %}
+    <script defer src="{% static 'propietario-dialogos.js' %}"></script>
+  {% endif %}
+{% endblock %}
+{% block titulo %}Reporte mensual{% endblock %}
 {% block zona %}
-<div class="d-flex justify-content-between flex-wrap gap-3 mb-3">
-  <div><h1 id="titulo-portafolio" class="h2 mb-0">Reporte mensual</h1>{% if propiedad %}<p class="text-body-secondary mb-0">{{ propiedad }} · {{ propiedad.get_estado_display }}</p>{% endif %}</div>
-  <a class="btn btn-outline-secondary align-self-start" href="{% url 'reportes:consolidado' %}">Ver consolidado</a>
-</div>
-{% include "portal/filtro-periodo.html" %}
+<header class="reporte-cabecera">
+  <div>
+    <h1 id="titulo-portafolio" class="h2 mb-1">Reporte mensual</h1>
+    {% if seleccionado %}<p class="text-body-secondary mb-0">{{ propiedad }} · {{ propiedad.get_estado_display }}</p>{% endif %}
+  </div>
+  <form method="get" class="reporte-filtros">
+    <div>{{ filtro.propiedad.label_tag }}{{ filtro.propiedad }}{{ filtro.propiedad.errors }}</div>
+    <div><label for="{{ filtro.mes.id_for_label }}">Período</label>{{ filtro.mes }}{{ filtro.mes.errors }}</div>
+    <button class="btn btn-outline-secondary" type="submit">Consultar</button>
+  </form>
+</header>
 {% if seleccionado %}
-  <article class="panel-gestion">
+  <article class="panel-gestion reporte-resumen" aria-labelledby="resumen-mensual">
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
-        <h2 class="h5 mb-1">Resumen · {{ mes|date:"F Y"|capfirst }}</h2>
-        <p class="text-body-secondary mb-0">{% if periodo.cerrado_en %}Disponible para consulta y descarga en solo lectura.{% else %}Cifras consolidadas para {{ propiedad }}.{% endif %}</p>
+        <h2 id="resumen-mensual" class="h5 mb-1">Resumen · {{ mes|date:"F"|capfirst }} de {{ mes|date:"Y" }}</h2>
+        <p class="text-body-secondary mb-0">{% if periodo.cerrado_en %}Disponible para consulta{% if user.rol != "contador" %} y descarga{% endif %} en solo lectura.{% else %}Cifras consolidadas en solo lectura para {{ propiedad }}.{% endif %}</p>
       </div>
       <div class="d-flex flex-wrap align-items-center gap-2">
-        <span class="estado estado-libre">{% if periodo.cerrado_en %}Cerrado el {{ periodo.cerrado_en|date:"d/m/Y" }}{% else %}Abierto{% endif %}</span>
+        {% if periodo.cerrado_en %}
+          <span class="estado reporte-cerrado"><span aria-hidden="true">&#x1F512;&#xFE0E;</span> Cerrado el <time datetime="{{ periodo.cerrado_en|date:'c' }}">{{ periodo.cerrado_en|date:"d/m/Y" }}</time></span>
+        {% else %}
+          <span class="estado estado-libre">Abierto</span>
+        {% endif %}
         {% if user.rol != "contador" %}
         <div class="dropdown">
-          <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Exportar</button>
-          <ul class="dropdown-menu dropdown-menu-end">
+          <button id="exportar-reporte" class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Exportar</button>
+          <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="exportar-reporte">
             <li><a class="dropdown-item" href="{% url 'reportes:exportar' 'pdf' %}?{{ consulta }}">Descargar PDF</a></li>
             <li><a class="dropdown-item" href="{% url 'reportes:exportar' 'csv' %}?{{ consulta }}">Descargar CSV</a></li>
-            <li><a class="dropdown-item" href="{% url 'reportes:exportar' 'xlsx' %}?{{ consulta }}">Descargar Excel</a></li>
+            <li><a class="dropdown-item" href="{% url 'reportes:exportar' 'xlsx' %}?{{ consulta }}">Descargar Excel (.xlsx)</a></li>
           </ul>
         </div>
         {% if perms.finanzas.change_periodo and not periodo.cerrado_en %}
@@ -30,7 +48,6 @@
         {% endif %}
       </div>
     </header>
-    <hr class="my-4">
     <dl class="portal-metricas">
       <div class="portal-metrica"><dt>Ingresos</dt><dd>USD {{ totales.ingresos|floatformat:"2g" }}</dd></div>
       <div class="portal-metrica"><dt>Egresos</dt><dd>USD {{ totales.egresos|floatformat:"2g" }}</dd></div>
@@ -38,5 +55,8 @@
       <div class="portal-metrica portal-metrica-destacada"><dt>Utilidad neta</dt><dd>USD {{ totales.utilidad|floatformat:"2g" }}</dd></div>
     </dl>
   </article>
+{% elif not filtro.errors %}
+  <p>Selecciona una propiedad y un período para consultar el resumen mensual.</p>
 {% endif %}
+<a class="d-inline-block mt-3" href="{% url 'reportes:consolidado' %}{% if seleccionado %}?mes={{ mes|date:'Y-m' }}{% endif %}">Ver consolidado</a>
 {% endblock %}

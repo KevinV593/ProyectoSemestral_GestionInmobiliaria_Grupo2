@@ -1,0 +1,24 @@
+<div class="inventario-bien">
+  {{ form.non_field_errors }}
+  {% with primera=form.fields.zona.queryset.first %}
+    {% if primera and request.GET.inventario == primera.inventario_id|stringformat:"s" %}
+      <div class="bien-contrato">
+        <strong>{{ primera.inventario.propiedad.nombre }}{% if primera.inventario.contrato_id %} · Contrato #{{ primera.inventario.contrato_id }}{% endif %}</strong>
+        {% if primera.inventario.contrato_id %}<span class="estado estado-{{ primera.inventario.contrato.modalidad }}">{{ primera.inventario.contrato.get_modalidad_display }}</span>{% endif %}
+      </div>
+    {% endif %}
+    <div class="bien-zona"><label for="{{ form.zona.id_for_label }}">Zona *</label>
+      {% if perms.inventario.add_zona or user.rol == "propietario" and primera.inventario.contrato.amoblado %}
+        <a data-nueva-zona data-destino="{% url 'inventario:listado' %}" href="{% url 'inventario:zona' %}{% if request.GET.inventario %}?inventario={{ request.GET.inventario|urlencode }}{% endif %}">+ Nueva zona</a>
+      {% endif %}
+    </div>
+  {% endwith %}
+  {{ form.zona }}{{ form.zona.errors }}
+  <div><label for="{{ form.nombre.id_for_label }}">Artículo *</label>{{ form.nombre }}{{ form.nombre.errors }}
+    <button hidden type="button" class="btn btn-link p-0" data-nuevo-articulo>+ Nuevo artículo</button></div>
+  <div class="bien-valores">
+    <div>{{ form.cantidad.label_tag }}{{ form.cantidad }}{{ form.cantidad.errors }}</div>
+    <div>{{ form.precio.label_tag }}{{ form.precio }}{{ form.precio.errors }}</div>
+    <div><label for="{{ form.estado.id_for_label }}">Estado *</label>{{ form.estado }}{{ form.estado.errors }}</div>
+  </div>
+</div>

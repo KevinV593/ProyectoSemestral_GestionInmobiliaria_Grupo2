@@ -1,0 +1,35 @@
+<div class="mov-campos" data-informe data-consulta="{{ perms.finanzas.view_informeexterno|yesno:'si,no' }}" data-propiedad="{{ request.GET.propiedad }}" data-mes="{{ request.GET.mes }}" data-vinculado="{{ form.is_bound|yesno:'si,no' }}" data-reserva="{% url 'finanzas:reserva' %}" data-lista="{% url 'finanzas:movimientos' %}">
+  {{ form.non_field_errors }}
+  <fieldset class="mov-par" data-cabecera>
+    <div><label for="{{ form.propiedad.id_for_label }}">Propiedad <span class="estado estado-libre" data-estado hidden></span></label>
+      <select class="form-select" name="{{ form.propiedad.html_name }}" id="{{ form.propiedad.id_for_label }}" required>
+        <option value="">Selecciona una propiedad</option>
+        {% for inmueble in form.fields.propiedad.queryset %}
+          <option value="{{ inmueble.pk }}" data-estado="{{ inmueble.get_estado_display }}"{% if inmueble.pk|stringformat:"s" == form.propiedad.value|stringformat:"s" %} selected{% endif %}>{{ inmueble }}</option>
+        {% endfor %}
+      </select>{{ form.propiedad.errors }}
+    </div>
+    <div>{{ form.administrador.label_tag }}{{ form.administrador }}{{ form.administrador.errors }}<datalist id="administradores-informe"></datalist></div>
+    <div>{{ form.mes.label_tag }}{{ form.mes }}{{ form.mes.errors }}</div>
+    <div><label for="{{ form.monto_total.id_for_label }}">Monto total informado (USD)</label>{{ form.monto_total }}{{ form.monto_total.errors }}</div>
+  </fieldset>
+  {% if perms.finanzas.add_reservaexterna and perms.finanzas.view_informeexterno %}
+  <section hidden data-reservas>
+    <header class="d-flex justify-content-between align-items-center"><h2 class="h6 m-0">Detalle de reservas</h2><button type="button" class="btn btn-link" data-agregar>+ Agregar reserva</button></header>
+    <div data-filas></div>
+    <template>
+      <fieldset class="fila-reserva">
+        <label>Fecha de entrada<input class="form-control" type="date" data-campo="entrada" required></label>
+        <label>Fecha de salida<input class="form-control" type="date" data-campo="salida" required></label>
+        <label>Plataforma<input class="form-control" list="plataformas-informe" data-campo="plataforma" maxlength="100" required></label>
+        <label>Monto (USD)<input class="form-control" type="number" min="0" step=".01" data-campo="monto" required></label>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-quitar>Quitar</button>
+      </fieldset>
+    </template>
+    <datalist id="plataformas-informe"><option value="Airbnb"></option><option value="Booking.com"></option></datalist>
+  </section>
+  {% endif %}
+  <div class="mov-archivo"><label for="{{ form.respaldo.id_for_label }}">PDF de respaldo (opcional)</label>{{ form.respaldo }}{{ form.respaldo.errors }}<small>Formato PDF · Máximo 10 MB</small></div>
+  <p hidden role="status" data-aviso></p>
+  <a hidden data-consultar>Consultar el período guardado</a>
+</div>

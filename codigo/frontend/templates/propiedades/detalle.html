@@ -42,6 +42,9 @@
         <div><dt>Vigencia</dt><dd>{{ contrato_vigente.inicio|date:"d/m/Y" }} – {{ contrato_vigente.fin|date:"d/m/Y"|default:"Sin fecha de fin" }}</dd></div>
       </dl>
     {% else %}<p class="mb-0">No hay contrato vigente.</p>{% endif %}
+    {% if user.rol == "propietario" or perms.contratos.view_contrato %}
+      <a class="btn btn-outline-secondary mt-3" href="{% url 'contratos:listado' %}?propiedad={{ propiedad.pk }}">Ver contratos del inmueble</a>
+    {% endif %}
   </article>
 {% elif pestana == "modalidad" %}
   <article class="gestion-modalidad">

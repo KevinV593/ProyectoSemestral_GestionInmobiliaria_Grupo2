@@ -1,0 +1,13 @@
+<div class="mov-campos" data-movimiento data-inmueble="{{ request.GET.propiedad }}" data-mes="{{ request.GET.mes }}" data-vinculado="{{ form.is_bound|yesno:'si,no' }}">
+  {{ form.non_field_errors }}
+  <div class="mov-contexto">{{ form.propiedad.label_tag }}{{ form.propiedad }}{{ form.propiedad.errors }}<small data-periodo-form></small></div>
+  <div class="mov-par">
+    <div>{{ form.tipo.label_tag }}{{ form.tipo }}{{ form.tipo.errors }}</div>
+    <div>{{ form.fecha.label_tag }}{{ form.fecha }}{{ form.fecha.errors }}</div>
+  </div>
+  <div>{{ form.concepto.label_tag }}{{ form.concepto }}{{ form.concepto.errors }}
+    <datalist id="conceptos-movimiento"><option value="Canon de arrendamiento"></option><option value="Mantenimiento"></option><option value="Servicios básicos"></option><option value="Reparación"></option></datalist>
+  </div>
+  <div><label for="{{ form.monto.id_for_label }}">Monto (USD)</label>{{ form.monto }}{{ form.monto.errors }}</div>
+  <div class="mov-archivo"><label for="{{ form.comprobante.id_for_label }}">Comprobante PDF (opcional)</label>{{ form.comprobante }}{{ form.comprobante.errors }}<small>Formato PDF · Máximo 10 MB</small></div>
+</div>
