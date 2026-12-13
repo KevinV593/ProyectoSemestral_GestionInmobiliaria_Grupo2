@@ -2,7 +2,7 @@ function prepararInforme(raiz) {
   const panel = raiz.querySelector("[data-informe]");
   if (!panel) return;
   const form = panel.closest("form");
-  const {propiedad, mes, respaldo, administrador, csrfmiddlewaretoken} = form.elements;
+  const {propiedad, mes, respaldo, administrador} = form.elements;
   if (panel.dataset.vinculado === "no") {
     if ([...propiedad.options].some(o => o.value === panel.dataset.propiedad)) propiedad.value = panel.dataset.propiedad;
     if (panel.dataset.mes) mes.value = panel.dataset.mes;
@@ -25,7 +25,7 @@ function prepararInforme(raiz) {
     respaldo.setCustomValidity(f && (!/\.pdf$/i.test(f.name) || f.size > 10 * 1024 * 1024) ? "Selecciona un PDF de hasta 10 MB." : "");
   });
   const reservas = panel.querySelector("[data-reservas]");
-  if (!reservas && panel.dataset.consulta !== "si") return;
+  if (!reservas) return;
   if (reservas) reservas.hidden = false;
   const filas = reservas?.querySelector("[data-filas]");
   const agregar = reservas?.querySelector("[data-agregar]");
@@ -39,66 +39,34 @@ function prepararInforme(raiz) {
   });
   const boton = form.querySelector("[type=submit]");
   const aviso = panel.querySelector("[data-aviso]");
-  const consultar = panel.querySelector("[data-consultar]");
-  let idInforme;
-  let destino;
-  async function enviar(url, datos) {
-    const r = await fetch(url, {method: "POST", body: datos});
-    if (!r.ok) throw Error("No se pudo confirmar el envío.");
-    const pagina = new DOMParser().parseFromString(await r.text(), "text/html");
-    if (!r.redirected && pagina.querySelector("[data-formulario-portal] form .errorlist")) {
-      const error = new Error([...pagina.querySelectorAll("form .errorlist")].map(e => e.textContent.trim()).join(" "));
-      error.corregible = true;
-      throw error;
-    }
-    if (!r.redirected || new URL(r.url).pathname !== panel.dataset.lista) throw Error("Respuesta de guardado inesperada.");
-    return {pagina, url: r.url};
-  }
-  form.addEventListener("submit", async e => {
-    e.preventDefault();
+  form.addEventListener("submit", async evento => {
+    evento.preventDefault();
     if (boton.disabled) return;
-    boton.disabled = true;
-    if (agregar) agregar.disabled = true;
     const datos = new FormData(form);
-    const pendientes = [...filas?.children || []].filter(f => !f.dataset.guardada);
-    const cabecera = panel.querySelector("[data-cabecera]");
-    cabecera.disabled = respaldo.disabled = true;
-    pendientes.forEach(f => { f.disabled = true; });
+    datos.set("reservas", JSON.stringify([...filas.children].map(fila =>
+      Object.fromEntries([...fila.querySelectorAll("[data-campo]")].map(campo => [campo.dataset.campo, campo.value]))
+    )));
+    boton.disabled = agregar.disabled = true;
     aviso.hidden = false;
     aviso.textContent = "Guardando informe y reservas…";
     try {
-      if (!idInforme) {
-        const resultado = await enviar(form.action, datos);
-        destino = resultado.url;
-        consultar.href = destino;
-        consultar.hidden = false;
-        const tarjeta = [...resultado.pagina.querySelectorAll("[data-id-informe]")].find(el => el.dataset.administrador === administrador.value.trim());
-        if (!tarjeta) throw Error("El informe se guardó, pero no se pudo identificar para asociar sus reservas.");
-        idInforme = tarjeta.dataset.idInforme;
+      const respuesta = await fetch(form.action, {method: "POST", body: datos});
+      const pagina = new DOMParser().parseFromString(await respuesta.text(), "text/html");
+      if (respuesta.redirected && new URL(respuesta.url).pathname === panel.dataset.lista) {
+        const informe = [...pagina.querySelectorAll("[data-id-informe]")]
+          .find(tarjeta => tarjeta.dataset.administrador === administrador.value.trim());
+        const destino = new URL(respuesta.url);
+        if (informe) destino.hash = "informe-" + informe.dataset.idInforme;
+        location.assign(destino.href);
+        return;
       }
-      for (const fila of pendientes) {
-        const datosReserva = new FormData();
-        datosReserva.set("csrfmiddlewaretoken", csrfmiddlewaretoken.value);
-        datosReserva.set("informe", idInforme);
-        for (const campo of fila.querySelectorAll("[data-campo]")) datosReserva.set(campo.dataset.campo, campo.value);
-        await enviar(panel.dataset.reserva, datosReserva);
-        fila.dataset.guardada = "si";
-        fila.querySelector("[data-quitar]").textContent = "Guardada";
-      }
-      location.assign(destino + "#informe-" + idInforme);
-    } catch (error) {
-      const cantidad = filas?.querySelectorAll("[data-guardada]").length || 0;
-      aviso.textContent = (idInforme ? "Informe guardado. Reservas guardadas: " + cantidad + ". " : "") + error.message;
-      if (error.corregible) {
-        cabecera.disabled = respaldo.disabled = Boolean(idInforme);
-        for (const fila of pendientes) fila.disabled = Boolean(fila.dataset.guardada);
-        boton.disabled = false;
-        if (agregar) agregar.disabled = false;
-        if (idInforme) boton.textContent = "Guardar reservas pendientes";
-      } else {
-        aviso.textContent += " Revisa Movimientos antes de repetir el envío.";
-      }
+      const errores = [...pagina.querySelectorAll("[data-formulario-portal] form .errorlist")];
+      aviso.textContent = errores.map(error => error.textContent.trim()).join(" ") ||
+        "No se pudo confirmar el guardado. Consulta Movimientos antes de volver a intentarlo.";
+    } catch {
+      aviso.textContent = "Se interrumpió la conexión. Consulta Movimientos antes de volver a intentarlo.";
     }
+    boton.disabled = agregar.disabled = false;
   });
 }
 prepararInforme(document);

@@ -68,12 +68,19 @@ def eliminar_movimiento(movimiento):
 
 
 @transaction.atomic
-def registrar_informe(propiedad, mes, administrador, **datos):
+def registrar_informe(propiedad, mes, administrador, reservas=(), **datos):
     periodo = periodo_abierto(propiedad, mes)
     if InformeExterno.objects.filter(periodo=periodo, administrador__iexact=administrador).exists():
         raise ValidationError("Este administrador externo ya tiene un informe en el período.")
     informe = InformeExterno(periodo=periodo, administrador=administrador, **datos)
-    return guardar_con_pdf(informe, "respaldo")
+    guardar_con_pdf(informe, "respaldo")
+    try:
+        ReservaExterna.objects.bulk_create(ReservaExterna(informe=informe, **fila) for fila in reservas)
+    except Exception:
+        if informe.respaldo:
+            informe.respaldo.storage.delete(informe.respaldo.name)
+        raise
+    return informe
 
 
 @transaction.atomic
@@ -90,14 +97,23 @@ def configurar_comision(propiedad, porcentaje, usuario):
     ConfiguracionComision.objects.update_or_create(propiedad=propiedad, defaults={"porcentaje": porcentaje})
 
 
+def ingreso_bruto_facturado(periodo):
+    if periodo is None:
+        return Decimal("0.00")
+    if periodo.cerrado_en:
+        return periodo.ingresos
+    return periodo.movimientos.filter(tipo=Movimiento.Tipo.INGRESO).aggregate(total=Sum("monto", default=0))["total"]
+
+
 @transaction.atomic
-def calcular_comision(propiedad, mes, base, usuario):
+def calcular_comision(propiedad, mes, usuario):
     periodo = periodo_abierto(propiedad, mes)
     tasa = ConfiguracionComision.objects.filter(propiedad=propiedad).values_list("porcentaje", flat=True).first()
     if tasa is None:
         raise ValidationError("Configura el porcentaje antes de calcular la comisión.")
     if Liquidacion.objects.filter(periodo=periodo).exists() and not usuario.has_perm("finanzas.change_liquidacion"):
         raise PermissionDenied
+    base = ingreso_bruto_facturado(periodo)
     monto = (base * tasa / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     Liquidacion.objects.update_or_create(
         periodo=periodo, defaults={"base": base, "porcentaje": tasa, "monto": monto}
@@ -108,8 +124,11 @@ def calcular_comision(propiedad, mes, base, usuario):
 @transaction.atomic
 def cerrar_periodo(propiedad, mes, usuario):
     periodo = periodo_abierto(propiedad, mes)
-    if ConfiguracionComision.objects.filter(propiedad=propiedad).exists() and not Liquidacion.objects.filter(periodo=periodo).exists():
-        raise ValidationError("Calcula la comisión aplicable antes de cerrar el período.")
+    tasa = ConfiguracionComision.objects.filter(propiedad=propiedad).values_list("porcentaje", flat=True).first()
+    if tasa is not None and not Liquidacion.objects.filter(
+        periodo=periodo, base=ingreso_bruto_facturado(periodo), porcentaje=tasa,
+    ).exists():
+        raise ValidationError("Calcula o actualiza la comisión aplicable antes de cerrar el período.")
     totales = resumen(periodo)
     periodo.ingresos = totales["ingresos"]
     periodo.egresos = totales["egresos"]

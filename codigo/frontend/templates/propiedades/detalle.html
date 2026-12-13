@@ -28,6 +28,7 @@
     <h2 class="h5 mb-4">Datos de la propiedad</h2>
     <dl class="portal-datos">
       <div><dt>Tipo de propiedad</dt><dd>{{ propiedad.tipo_propiedad }}</dd></div>
+      <div><dt>Dirección</dt><dd>{{ propiedad.direccion|default:"—" }}</dd></div>
       <div><dt>Superficie</dt><dd>{{ propiedad.superficie_m2 }} m²</dd></div>
       <div><dt>Valor de adquisición</dt><dd>USD {{ propiedad.valor_adquisicion|floatformat:"2g" }}</dd></div>
       <div><dt>Año de adquisición</dt><dd>{{ propiedad.anio_adquisicion|stringformat:"d" }}</dd></div>

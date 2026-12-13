@@ -1,10 +1,10 @@
 const registro = document.getElementById("form-registro");
 const pantallas = ["acceso", "registro", "confirmacion-registro"];
-const campos = [...registro.querySelectorAll("input, select")];
-let enviado = false;
+const campos = [...registro.querySelectorAll("input:not([type=hidden])")];
+const enviado = document.getElementById("confirmacion-registro").dataset.creado === "si";
 
 function cambiarPantalla(enfocar) {
-  let destino = location.hash.slice(1);
+  let destino = location.hash.slice(1) || (registro.querySelector(".errorlist") ? "registro" : "acceso");
   if (destino === "confirmacion-registro" && !enviado) {
     destino = "registro";
     history.replaceState(null, "", "#registro");
@@ -28,7 +28,7 @@ for (const boton of document.querySelectorAll(".ver-clave")) {
 }
 
 function mensajeError(campo) {
-  if (!campo.value.trim()) return campo.id === "rol" ? "Selecciona tu rol." : "Completa este campo.";
+  if (!campo.value.trim()) return "Completa este campo.";
   if (campo.validity.patternMismatch) return "La cédula debe tener exactamente 10 dígitos.";
   if (campo.validity.typeMismatch) return "Ingresa un correo electrónico válido.";
   if (campo.id === "clave" && campo.value.length < 8) return "La contraseña debe tener al menos 8 caracteres.";
@@ -54,20 +54,11 @@ registro.addEventListener("input", ({ target }) => {
 });
 
 registro.addEventListener("submit", (evento) => {
-  evento.preventDefault();
   const invalidos = campos.filter((campo) => !validarCampo(campo));
   if (invalidos.length) {
+    evento.preventDefault();
     invalidos[0].focus();
-    return;
   }
-  registro.reset();
-  for (const campo of campos) campo.removeAttribute("aria-invalid");
-  for (const boton of registro.querySelectorAll(".ver-clave")) {
-    document.getElementById(boton.getAttribute("aria-controls")).type = "password";
-    boton.setAttribute("aria-pressed", "false");
-  }
-  enviado = true;
-  location.hash = "confirmacion-registro";
 });
 
 document.getElementById("abrir-registro").hidden = false;

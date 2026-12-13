@@ -1,5 +1,4 @@
 from django.http import FileResponse
-from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
@@ -21,11 +20,21 @@ class ContratosView(PortafolioMixin, TemplateView):
         if propiedad:
             contratos = contratos.filter(propiedad=propiedad)
         hoy = timezone.localdate()
-        vigentes = contratos.filter(inicio__lte=hoy).filter(Q(fin__isnull=True) | Q(fin__gte=hoy))
+        contratos = list(contratos.select_related("propiedad").prefetch_related("versiones").order_by("-inicio", "-pk"))
+        vigentes = {
+            contrato.pk for contrato in contratos if contrato.inicio <= hoy and (contrato.fin is None or contrato.fin >= hoy)
+        }
+        versiones_vigentes = set()
+        for contrato in contratos:
+            if contrato.pk in vigentes:
+                version = next((v for v in contrato.versiones.all()
+                                if (v.vigente_desde or contrato.inicio) <= hoy
+                                and (v.vigente_hasta is None or hoy <= v.vigente_hasta)), None)
+                if version:
+                    versiones_vigentes.add(version.pk)
         return super().get_context_data(
             seccion="contratos", filtro=filtro, propiedad=propiedad,
-            contratos=contratos.select_related("propiedad").prefetch_related("versiones").order_by("-inicio", "-pk"),
-            vigentes=set(vigentes.values_list("pk", flat=True)),
+            contratos=contratos, vigentes=vigentes, versiones_vigentes=versiones_vigentes,
             **kwargs,
         )
 
@@ -38,6 +47,9 @@ class RegistrarContratoView(OperacionPortafolioView):
     titulo = "Nuevo contrato"
     extra_context = {"revisar_contrato": True}
     campos_propiedad = {"propiedad": "pk"}
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "inmuebles": self.inmuebles()}
 
     def get_initial(self):
         _, propiedad = self.filtro_inmueble()
@@ -63,6 +75,12 @@ class VersionContratoView(OperacionPortafolioView):
 
     def propiedades_de_operacion(self, datos):
         return (self.contrato.propiedad_id,)
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        ultima = self.contrato.versiones.first()
+        contexto["inicio_ultima_vigencia"] = (ultima.vigente_desde if ultima else None) or self.contrato.inicio
+        return contexto
 
     def guardar(self, datos):
         agregar_version(self.contrato, **datos)

@@ -11,19 +11,24 @@
     </select>{{ form.propiedad.errors }}
   </div>
   <div>
-    <label for="modalidad-inmueble">Modalidad de la propiedad</label>
-    <input class="form-control" id="modalidad-inmueble" readonly placeholder="Selecciona una propiedad">
-    <select hidden name="{{ form.modalidad.html_name }}" aria-label="Modalidad del contrato" data-modalidad-heredada>
-      <option value=""></option>
-      {% for valor, etiqueta in form.fields.modalidad.choices %}{% if valor %}<option value="{{ valor }}">{{ etiqueta }}</option>{% endif %}{% endfor %}
-    </select>
+    {{ form.modalidad.label_tag }}{{ form.modalidad }}
     <small role="status" data-aviso-modalidad></small>{{ form.modalidad.errors }}
   </div>
   <div class="contrato-par">
     <div><label for="{{ form.inicio.id_for_label }}">Fecha de inicio *</label>{{ form.inicio }}{{ form.inicio.errors }}</div>
     <div><label for="{{ form.fin.id_for_label }}">Fecha de fin (opcional)</label>{{ form.fin }}{{ form.fin.errors }}</div>
   </div>
-  <div><label for="{{ form.contraparte.id_for_label }}">Inquilino o administrador externo *</label>{{ form.contraparte }}{{ form.contraparte.errors }}</div>
+  <div>{{ form.inquilino.label_tag }}{{ form.inquilino }}{{ form.inquilino.errors }}</div>
+  <fieldset>
+    <legend class="h6">Registrar inquilino por cédula</legend>
+    <div>{{ form.cedula_inquilino.label_tag }}{{ form.cedula_inquilino }}{{ form.cedula_inquilino.errors }}</div>
+    <div class="contrato-par">
+      <div>{{ form.nombres_inquilino.label_tag }}{{ form.nombres_inquilino }}{{ form.nombres_inquilino.errors }}</div>
+      <div>{{ form.apellidos_inquilino.label_tag }}{{ form.apellidos_inquilino }}{{ form.apellidos_inquilino.errors }}</div>
+    </div>
+  </fieldset>
+  <div>{{ form.contraparte.label_tag }}{{ form.contraparte }}{{ form.contraparte.errors }}</div>
+  <div>{{ form.garantia.label_tag }}{{ form.garantia }}{{ form.garantia.errors }}</div>
   <div class="contrato-par" data-anticresis>
     <div>{{ form.monto_anticresis.label_tag }}{{ form.monto_anticresis }}{{ form.monto_anticresis.errors }}</div>
     <div>{{ form.plazo_meses.label_tag }}{{ form.plazo_meses }}{{ form.plazo_meses.errors }}</div>

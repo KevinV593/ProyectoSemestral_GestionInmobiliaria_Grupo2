@@ -122,8 +122,8 @@ function prepararInfraestructura(alta) {
   const resumen = alta.elements.infraestructura;
   const detalle = editor.querySelector("[data-detalle]");
   const texto = detalle.querySelector("input");
-  // Un envío rechazado por Django puede traer una descripción escrita a mano.
-  texto.value = resumen.value;
+  if (editor.dataset.restaurar !== "si") texto.value = resumen.value;
+  editor.querySelector("[name=infra_editor]").value = "si";
   detalle.hidden = !texto.value;
   editor.hidden = false;
   editor.querySelector("[data-agregar]").addEventListener("click", () => {

@@ -1,36 +1,25 @@
-<section id="registro" hidden aria-labelledby="titulo-registro">
+<section id="registro"{% if not registro_form %} hidden{% endif %} aria-labelledby="titulo-registro">
   <h1 id="titulo-registro" tabindex="-1">Crea tu cuenta</h1>
   <p>Comienza a gestionar tus propiedades</p>
-  <form id="form-registro" class="form-auth" novalidate>
+  <form id="form-registro" method="post" action="{% url 'usuarios:registro' %}" class="form-auth" novalidate>
+    {% csrf_token %}{{ registro_form.non_field_errors }}
     <div class="nombres-auth">
-      {% include "usuarios/campo_registro.html" with campo="nombres" etiqueta="Nombres" tipo="text" autocompletar="given-name" icono="persona" %}
-      {% include "usuarios/campo_registro.html" with campo="apellidos" etiqueta="Apellidos" tipo="text" autocompletar="family-name" %}
+      {% include "usuarios/campo_registro.html" with campo="nombres" campo_vinculado=registro_form.nombres etiqueta="Nombres" tipo="text" autocompletar="given-name" icono="persona" %}
+      {% include "usuarios/campo_registro.html" with campo="apellidos" campo_vinculado=registro_form.apellidos etiqueta="Apellidos" tipo="text" autocompletar="family-name" %}
     </div>
-    {% include "usuarios/campo_registro.html" with campo="cedula" etiqueta="Número de cédula" tipo="text" icono="identidad" %}
-    {% include "usuarios/campo_registro.html" with campo="email" etiqueta="Correo electrónico" tipo="email" autocompletar="email" icono="correo" %}
-    <div>
-      <label class="campo-auth">
-        <span class="visually-hidden">Rol</span>
-        <svg aria-hidden="true"><use href="#persona"/></svg>
-        <select id="rol" required aria-describedby="error-rol">
-          <option value="">Selecciona tu rol</option>
-          <option value="administrador">Administrador</option>
-          <option value="propietario">Propietario</option>
-          <option value="contador">Contador</option>
-        </select>
-      </label>
-      <small class="error-auth" id="error-rol" hidden></small>
-    </div>
-    {% include "usuarios/campo_registro.html" with campo="clave" etiqueta="Contraseña" tipo="password" autocompletar="new-password" icono="candado" %}
-    {% include "usuarios/campo_registro.html" with campo="confirmacion" etiqueta="Confirmar contraseña" tipo="password" autocompletar="new-password" icono="candado" %}
+    {% include "usuarios/campo_registro.html" with campo="cedula" campo_vinculado=registro_form.cedula etiqueta="Número de cédula" tipo="text" icono="identidad" %}
+    {% include "usuarios/campo_registro.html" with campo="email" campo_vinculado=registro_form.email etiqueta="Correo electrónico" tipo="email" autocompletar="email" icono="correo" %}
+    <p>Esta cuenta tendrá el rol de propietario.</p>
+    {% include "usuarios/campo_registro.html" with campo="clave" campo_vinculado=registro_form.clave etiqueta="Contraseña" tipo="password" autocompletar="new-password" icono="candado" %}
+    {% include "usuarios/campo_registro.html" with campo="confirmacion" campo_vinculado=registro_form.confirmacion etiqueta="Confirmar contraseña" tipo="password" autocompletar="new-password" icono="candado" %}
     <button class="accion-auth" type="submit">Registrarse</button>
   </form>
   <p class="pie-auth">¿Ya tienes una cuenta? <a href="#acceso">Ingresar</a></p>
 </section>
-<section id="confirmacion-registro" hidden aria-labelledby="titulo-confirmacion">
+<section id="confirmacion-registro" data-creado="{{ registro_creado|yesno:'si,no' }}"{% if not registro_creado %} hidden{% endif %} aria-labelledby="titulo-confirmacion">
   <div class="sello-auth" aria-hidden="true">✓</div>
   <h1 id="titulo-confirmacion" tabindex="-1">Registro realizado con éxito</h1>
-  <p>Demostración del formulario. La cuenta aún no se ha creado.</p>
+  <p>Ya puedes ingresar con el correo y la contraseña que registraste.</p>
   <a class="accion-auth" href="#acceso">Volver al inicio de sesión</a>
   <p class="pie-auth"><a href="#registro">Registrar otra cuenta</a></p>
 </section>

@@ -1,6 +1,7 @@
 from urllib.parse import urlencode
 
 from django import forms
+from django.core.exceptions import PermissionDenied
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -15,7 +16,7 @@ from .forms import (
 from .models import ConfiguracionComision, InformeExterno, Liquidacion, Movimiento, Periodo
 from .services import (
     calcular_comision, configurar_comision, editar_movimiento, eliminar_movimiento, registrar_informe, registrar_movimiento,
-    registrar_reserva, resumen,
+    ingreso_bruto_facturado, registrar_reserva, resumen,
 )
 
 
@@ -127,8 +128,13 @@ class InformeExternoView(OperacionPortafolioView):
     campos_propiedad = {"propiedad": "pk"}
 
     def guardar(self, datos):
+        if datos["reservas"] and not self.request.user.has_perm("finanzas.add_reservaexterna"):
+            raise PermissionDenied
         informe = registrar_informe(**datos)
-        return url_periodo("finanzas:movimientos", informe.periodo)
+        destino = url_periodo("finanzas:movimientos", informe.periodo)
+        if self.request.user.has_perm("finanzas.view_informeexterno"):
+            return f"{destino}#informe-{informe.pk}"
+        return destino
 
 
 class ReservaExternaView(OperacionPortafolioView):
@@ -165,11 +171,13 @@ class ComisionesView(ConsultaFinancieraMixin, TemplateView):
         seleccion = {}
         if filtro.is_valid():
             propiedad, mes = filtro.cleaned_data["propiedad"], filtro.cleaned_data["mes"]
+            periodo = Periodo.objects.filter(propiedad=propiedad, mes=mes).first()
             seleccion = {
                 "propiedad": propiedad, "mes": mes,
                 "configuracion": configuraciones.filter(propiedad=propiedad).first(),
                 "liquidacion": liquidaciones.filter(periodo__propiedad=propiedad, periodo__mes=mes).first(),
-                "periodo": Periodo.objects.filter(propiedad=propiedad, mes=mes).first(),
+                "periodo": periodo,
+                "ingreso_bruto": ingreso_bruto_facturado(periodo),
             }
         return super().get_context_data(
             seccion="comisiones", filtro=filtro,
@@ -196,6 +204,17 @@ class CalcularComisionView(OperacionView):
     seccion = "comisiones"
     titulo = "Calcular comisión"
 
+    def get_initial(self):
+        filtro = SeleccionPeriodoForm(self.request.GET)
+        return filtro.cleaned_data if filtro.is_valid() else {}
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        inicial = self.get_initial()
+        if inicial:
+            contexto["base_calculo"] = ingreso_bruto_facturado(Periodo.objects.filter(**inicial).first())
+        return contexto
+
     def guardar(self, datos):
-        calcular_comision(datos["propiedad"], datos["mes"], datos["base"], self.request.user)
-        return reverse("finanzas:comisiones")
+        periodo = calcular_comision(**datos, usuario=self.request.user)
+        return url_periodo("finanzas:comisiones", periodo)

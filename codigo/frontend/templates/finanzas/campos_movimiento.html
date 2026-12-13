@@ -5,6 +5,7 @@
     <div>{{ form.tipo.label_tag }}{{ form.tipo }}{{ form.tipo.errors }}</div>
     <div>{{ form.fecha.label_tag }}{{ form.fecha }}{{ form.fecha.errors }}</div>
   </div>
+  <p class="form-text">Para un ingreso, usa la fecha y el importe bruto de la factura. Esos datos determinan la base mensual de comisión.</p>
   <div>{{ form.concepto.label_tag }}{{ form.concepto }}{{ form.concepto.errors }}
     <datalist id="conceptos-movimiento"><option value="Canon de arrendamiento"></option><option value="Mantenimiento"></option><option value="Servicios básicos"></option><option value="Reparación"></option></datalist>
   </div>

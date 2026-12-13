@@ -44,9 +44,11 @@ class BienForm(FormularioPortalMixin, forms.ModelForm):
 
 
 class IncidenciaForm(FormularioPortalMixin, forms.ModelForm):
+    fecha = forms.DateField(label="Fecha del daño", widget=forms.DateInput())
+
     class Meta:
         model = Incidencia
-        fields = ("propiedad", "bien", "descripcion", "responsable", "monto", "factura")
+        fields = ("propiedad", "bien", "fecha", "descripcion", "responsable", "monto", "factura")
         labels = {"bien": "Cosa afectada"}
 
     def clean(self):
