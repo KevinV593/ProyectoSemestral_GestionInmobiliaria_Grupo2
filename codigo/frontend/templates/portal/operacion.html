@@ -2,6 +2,10 @@
 {% load static %}
 {% block scripts %}
   {{ block.super }}
+  {% if request.resolver_match.view_name == "finanzas:nuevo" %}
+    <link rel="stylesheet" href="{% static 'movimientos.css' %}">
+    <script defer src="{% static 'movimientos.js' %}"></script>
+  {% endif %}
   {% if request.resolver_match.view_name == "inventario:incidencia" %}
     <link rel="stylesheet" href="{% static 'inventario-dano.css' %}">
     <script defer src="{% static 'inventario-dano.js' %}"></script>
@@ -42,6 +46,8 @@
         {% include "inventario/campos_bien.html" %}
       {% elif request.resolver_match.view_name == "inventario:incidencia" %}
         {% include "inventario/campos_dano.html" %}
+      {% elif request.resolver_match.view_name == "finanzas:nuevo" %}
+        {% include "finanzas/campos_movimiento.html" %}
       {% else %}
         {% include "portal/campos.html" %}
       {% endif %}
@@ -53,7 +59,7 @@
     {% endif %}
     <div class="portal-dialogo-pie d-flex justify-content-end gap-2">
       <a data-cancelar class="btn btn-outline-secondary" href="{{ volver }}">Cancelar</a>
-      <button class="btn {% if confirmar_eliminacion or confirmar_eliminar_movimiento %}btn-danger{% else %}btn-doma{% endif %}" type="submit">{% if confirmar_eliminacion or confirmar_eliminar_movimiento %}Confirmar eliminación{% elif encabezado == "Cerrar período mensual" %}Confirmar cierre{% elif request.resolver_match.view_name == "inventario:bien" %}Guardar bien{% elif request.resolver_match.view_name == "inventario:incidencia" %}Guardar daño{% else %}Guardar{% endif %}</button>
+      <button class="btn {% if confirmar_eliminacion or confirmar_eliminar_movimiento %}btn-danger{% else %}btn-doma{% endif %}" type="submit">{% if confirmar_eliminacion or confirmar_eliminar_movimiento %}Confirmar eliminación{% elif encabezado == "Cerrar período mensual" %}Confirmar cierre{% elif request.resolver_match.view_name == "inventario:bien" %}Guardar bien{% elif request.resolver_match.view_name == "inventario:incidencia" %}Guardar daño{% elif request.resolver_match.view_name == "finanzas:nuevo" %}Guardar movimiento{% else %}Guardar{% endif %}</button>
     </div>
   </form>
   {% if request.resolver_match.view_name == "inventario:bien" %}{% include "inventario/paneles_bien.html" %}{% endif %}

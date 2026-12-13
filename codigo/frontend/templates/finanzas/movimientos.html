@@ -1,32 +1,38 @@
 {% extends "portal/base.html" %}
+{% load static %}
+{% block scripts %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'movimientos.css' %}">
+  <script defer src="{% static 'movimientos.js' %}"></script>
+  {% if user.rol == "administrador" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
+{% endblock %}
 {% block titulo %}Movimientos{% endblock %}
 {% block zona %}
 <div class="d-flex flex-wrap justify-content-between gap-3 mb-4">
   <div><h1 id="titulo-portafolio" class="h2">Movimientos</h1>{% if propiedad %}<p class="text-body-secondary mb-0">Propiedad activa: {{ propiedad }} · {{ propiedad.get_estado_display }}</p>{% endif %}</div>
-  {% if user.rol != "contador" and not periodo.cerrado_en %}
-    <div class="d-flex flex-wrap gap-2">
-      {% if user.rol == "propietario" or perms.finanzas.add_movimiento %}<a data-dialogo-portal class="btn btn-doma" href="{% url 'finanzas:nuevo' %}">+ Registrar movimiento</a>{% endif %}
-      {% if perms.finanzas.add_informeexterno %}<a data-dialogo-portal class="btn btn-outline-secondary" href="{% url 'finanzas:informe' %}">Registrar informe externo</a>{% endif %}
-      {% if perms.finanzas.add_reservaexterna %}<a data-dialogo-portal class="btn btn-outline-secondary" href="{% url 'finanzas:reserva' %}">Registrar reserva</a>{% endif %}
-    </div>
-  {% endif %}
+
 </div>
-{% include "portal/filtro-periodo.html" %}
+<div class="mov-filtros">
+  {% include "portal/filtro-periodo.html" %}
+  {% if seleccionado %}<span class="mov-periodo" data-periodo="{{ mes|date:'Y-m' }}" data-inmueble="{{ propiedad.pk }}">{{ mes|date:"F Y"|capfirst }} · {% if periodo.cerrado_en %}Cerrado{% else %}Abierto{% endif %}</span>{% endif %}
+</div>
+{% if not seleccionado %}{% include "finanzas/acciones_movimientos.html" %}{% endif %}
 {% if seleccionado %}
-  {% if periodo.cerrado_en %}<p class="alert alert-info">Período cerrado</p>{% endif %}
-  <dl class="portal-metricas portal-metrica-blanca mb-4">
+
+  <dl class="portal-metricas portal-metrica-blanca mov-totales mb-4">
     <div class="portal-metrica"><dt>Total ingresos</dt><dd>USD {{ totales.ingresos|floatformat:"2g" }}</dd></div>
     <div class="portal-metrica"><dt>Total egresos</dt><dd>USD {{ totales.egresos|floatformat:"2g" }}</dd></div>
     <div class="portal-metrica portal-metrica-destacada"><dt>Balance del mes</dt><dd>USD {{ balance|floatformat:"2g" }}</dd></div>
   </dl>
   <article class="panel-gestion">
-    <h2 class="h5 mb-3">Movimientos · {{ mes|date:"F Y"|capfirst }}</h2>
+    <h2 class="h5 mb-3">Movimientos de {{ mes|date:"F Y" }} <span class="estado estado-libre">{{ propiedad }}</span></h2>
+    {% include "finanzas/acciones_movimientos.html" %}
     <div class="table-responsive portal-tabla">
     <table class="table mb-0">
       <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Concepto</th><th scope="col">Monto</th><th scope="col">Comprobante</th><th scope="col">Acciones</th></tr></thead>
       <tbody>
       {% for movimiento in movimientos %}
-        <tr><td>{{ movimiento.fecha|date:"d/m/Y" }}</td><td><span class="estado estado-libre">{{ movimiento.get_tipo_display }}</span></td><td>{{ movimiento.concepto }}</td><td>USD {{ movimiento.monto|floatformat:"2g" }}</td><td>{% if movimiento.comprobante %}<a href="{% url 'finanzas:comprobante' movimiento.pk %}">Ver PDF</a>{% else %}Sin comprobante{% endif %}</td>
+        <tr><td>{{ movimiento.fecha|date:"d/m/Y" }}</td><td><span class="estado mov-{{ movimiento.tipo }}">{{ movimiento.get_tipo_display }}</span></td><td>{{ movimiento.concepto }}</td><td>USD {{ movimiento.monto|floatformat:"2g" }}</td><td>{% if movimiento.comprobante %}<a href="{% url 'finanzas:comprobante' movimiento.pk %}">Ver PDF</a>{% else %}Sin comprobante{% endif %}</td>
           <td class="text-nowrap">
             {% if user.rol != "contador" and not periodo.cerrado_en %}
               {% if user.rol == "propietario" or perms.finanzas.change_movimiento %}<a data-dialogo-portal class="btn btn-sm btn-outline-secondary" href="{% url 'finanzas:editar' movimiento.pk %}">Editar</a>{% endif %}
