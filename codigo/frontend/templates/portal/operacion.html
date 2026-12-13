@@ -1,11 +1,19 @@
 {% extends "portal/base.html" %}
+{% load static %}
+{% block scripts %}
+  {{ block.super }}
+  {% if request.resolver_match.view_name == "contratos:nuevo" %}
+    <link rel="stylesheet" href="{% static 'contrato-registro.css' %}">
+    {% if user.rol != "propietario" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
+  {% endif %}
+{% endblock %}
 {% block titulo %}{{ encabezado }}{% endblock %}
 {% block zona %}
 <article data-formulario-portal class="bg-white rounded-3">
   <header class="portal-dialogo-cabecera d-flex justify-content-between align-items-center gap-3">
-    <h1 id="titulo-portafolio" class="h5 mb-0">{{ encabezado }}</h1>
+    <h1 id="titulo-portafolio" class="h5 mb-0">{% if request.resolver_match.view_name == "contratos:nuevo" %}Registrar contrato{% else %}{{ encabezado }}{% endif %}</h1>
   </header>
-  <form method="post" action="{{ request.get_full_path }}" enctype="multipart/form-data" class="panel-gestion"{% if revisar_contrato and user.rol == "propietario" %} data-revisar-contrato{% endif %}>
+  <form method="post" action="{{ request.get_full_path }}" enctype="multipart/form-data" class="panel-gestion"{% if request.resolver_match.view_name == "contratos:nuevo" %} data-registro-contrato data-revisar-contrato{% elif revisar_contrato and user.rol == "propietario" %} data-revisar-contrato{% endif %}>
     {% csrf_token %}
     {% if cierre_resumen %}
       <dl class="portal-datos portal-metrica mb-3">
@@ -21,7 +29,11 @@
     {% else %}
       {% if confirmar_eliminacion %}<p>¿Quieres eliminar {{ confirmar_eliminacion.nombre }} de la zona {{ confirmar_eliminacion.zona.nombre }}?</p>{% endif %}
       {% if confirmar_eliminar_movimiento %}<p>¿Quieres eliminar el movimiento «{{ confirmar_eliminar_movimiento.concepto }}» del {{ confirmar_eliminar_movimiento.fecha|date:"d/m/Y" }} por USD {{ confirmar_eliminar_movimiento.monto|floatformat:"2g" }}?</p>{% endif %}
-      {% include "portal/campos.html" %}
+      {% if request.resolver_match.view_name == "contratos:nuevo" %}
+        {% include "contratos/campos_registro.html" %}
+      {% else %}
+        {% include "portal/campos.html" %}
+      {% endif %}
       {% if form.nombres_cosas %}
         <datalist id="nombres-cosas">
           {% for nombre in form.nombres_cosas %}<option value="{{ nombre }}"></option>{% endfor %}

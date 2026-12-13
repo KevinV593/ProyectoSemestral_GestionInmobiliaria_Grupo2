@@ -3,8 +3,46 @@ dialogo.className = "portal-dialogo";
 dialogo.setAttribute("aria-labelledby", "titulo-dialogo-portal");
 document.body.append(dialogo);
 
+function prepararRegistroContrato(formulario) {
+  const {propiedad, modalidad, documento, inicio, fin} = formulario.elements;
+  const bloque = formulario.querySelector("[data-anticresis]");
+  const actualizarModalidad = () => {
+    bloque.hidden = modalidad.value !== "anticresis";
+    for (const campo of bloque.querySelectorAll("input")) {
+      campo.disabled = bloque.hidden;
+      campo.required = !bloque.hidden;
+    }
+  };
+  const actualizarPropiedad = () => {
+    formulario.querySelector("[data-estado-propiedad]").textContent = propiedad.selectedOptions[0]?.dataset.estado || "";
+  };
+  const actualizarVigencia = () => { fin.min = inicio.value; };
+  modalidad.addEventListener("change", actualizarModalidad);
+  propiedad.addEventListener("change", actualizarPropiedad);
+  inicio.addEventListener("input", actualizarVigencia);
+  actualizarModalidad();
+  actualizarPropiedad();
+  actualizarVigencia();
+  documento.accept = ".pdf,application/pdf";
+  documento.addEventListener("change", () => {
+    const archivo = documento.files[0];
+    let error = "";
+    if (archivo && !/\.pdf$/i.test(archivo.name)) error = "Selecciona un archivo PDF.";
+    if (archivo?.size > 10 * 1024 * 1024) error = "El PDF debe pesar como máximo 10 MB.";
+    documento.setCustomValidity(error);
+  });
+}
+
 function prepararRevision(formulario) {
   if (!formulario) return;
+  const registro = formulario.hasAttribute("data-registro-contrato");
+  if (registro) prepararRegistroContrato(formulario);
+  const cancelar = formulario.querySelector("[data-cancelar]");
+  let urlPDF;
+  function liberarPDF() {
+    if (urlPDF) URL.revokeObjectURL(urlPDF);
+    urlPDF = null;
+  }
   const guardar = formulario.querySelector('button[type="submit"]');
   const campos = [...formulario.querySelectorAll("label[for]")];
   const titulo = formulario.previousElementSibling.querySelector("h1");
@@ -22,7 +60,10 @@ function prepararRevision(formulario) {
   corregir.hidden = true;
   guardar.before(corregir);
   guardar.textContent = "Revisar datos";
+  formulario.closest("dialog")?.addEventListener("close", liberarPDF, {once: true});
   corregir.addEventListener("click", () => {
+    liberarPDF();
+    cancelar.hidden = false;
     edicion.forEach((elemento) => { elemento.hidden = false; });
     revision.hidden = true;
     corregir.hidden = true;
@@ -36,23 +77,34 @@ function prepararRevision(formulario) {
     revision.replaceChildren();
     for (const etiqueta of campos) {
       const campo = formulario.elements.namedItem(etiqueta.control?.name);
-      if (!campo) continue;
+      if (!campo || campo.disabled) continue;
       let valor = campo.value;
       if (campo instanceof HTMLSelectElement) valor = campo.value && campo.selectedOptions[0]?.textContent;
       if (campo.type === "file") valor = campo.files[0]?.name;
       if (campo.type === "checkbox") valor = campo.checked ? "Sí" : "No";
+      if (registro && campo.name === "fin" && !valor) valor = "Sin fecha de fin";
       if (!valor) continue;
       const par = document.createElement("div");
       const nombre = document.createElement("dt");
       const dato = document.createElement("dd");
       nombre.textContent = etiqueta.textContent.replace(/:$/, "");
       dato.textContent = valor;
+      if (registro && campo.type === "file" && campo.files[0]) {
+        const enlace = document.createElement("a");
+        urlPDF = URL.createObjectURL(campo.files[0].slice(0, campo.files[0].size, "application/pdf"));
+        enlace.href = urlPDF;
+        enlace.target = "_blank";
+        enlace.rel = "noopener";
+        enlace.textContent = "Ver PDF";
+        dato.append(enlace);
+      }
       par.append(nombre, dato);
       revision.append(par);
     }
     edicion.forEach((elemento) => { elemento.hidden = true; });
     revision.hidden = false;
     corregir.hidden = false;
+    if (registro) cancelar.hidden = true;
     titulo.textContent = "Revisar datos del contrato";
     guardar.textContent = "Confirmar y guardar";
     corregir.focus();

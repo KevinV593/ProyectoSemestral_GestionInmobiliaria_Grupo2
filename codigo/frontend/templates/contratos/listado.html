@@ -2,6 +2,7 @@
 {% load static %}
 {% block scripts %}
   {{ block.super }}
+  <link rel="stylesheet" href="{% static 'contrato-registro.css' %}">
   {% if user.rol == "administrador" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
 {% endblock %}
 {% block titulo %}Contratos{% endblock %}
