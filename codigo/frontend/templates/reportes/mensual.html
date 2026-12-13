@@ -25,10 +25,14 @@
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
         <h2 id="resumen-mensual" class="h5 mb-1">Resumen · {{ mes|date:"F"|capfirst }} de {{ mes|date:"Y" }}</h2>
-        <p class="text-body-secondary mb-0">Cifras consolidadas en solo lectura para {{ propiedad }}.</p>
+        <p class="text-body-secondary mb-0">{% if periodo.cerrado_en %}Disponible para consulta{% if user.rol != "contador" %} y descarga{% endif %} en solo lectura.{% else %}Cifras consolidadas en solo lectura para {{ propiedad }}.{% endif %}</p>
       </div>
       <div class="d-flex flex-wrap align-items-center gap-2">
-        <span class="estado estado-libre">{% if periodo.cerrado_en %}Cerrado el {{ periodo.cerrado_en|date:"d/m/Y" }}{% else %}Abierto{% endif %}</span>
+        {% if periodo.cerrado_en %}
+          <span class="estado reporte-cerrado"><span aria-hidden="true">&#x1F512;&#xFE0E;</span> Cerrado el <time datetime="{{ periodo.cerrado_en|date:'c' }}">{{ periodo.cerrado_en|date:"d/m/Y" }}</time></span>
+        {% else %}
+          <span class="estado estado-libre">Abierto</span>
+        {% endif %}
         {% if user.rol != "contador" %}
         <div class="dropdown">
           <button id="exportar-reporte" class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Exportar</button>
