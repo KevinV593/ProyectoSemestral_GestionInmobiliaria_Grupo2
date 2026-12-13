@@ -1,7 +1,7 @@
 {% if user.rol != "contador" and not periodo.cerrado_en %}
     <div class="d-flex flex-wrap gap-2 mb-3">
       {% if user.rol == "propietario" or perms.finanzas.add_movimiento %}<a data-dialogo-portal class="btn btn-doma" href="{% url 'finanzas:nuevo' %}{% if seleccionado %}?propiedad={{ propiedad.pk }}&amp;mes={{ mes|date:'Y-m' }}{% endif %}">+ Registrar movimiento</a>{% endif %}
-      {% if perms.finanzas.add_informeexterno %}<a data-dialogo-portal class="btn btn-outline-secondary" href="{% url 'finanzas:informe' %}">Registrar informe del administrador externo</a>{% endif %}
+      {% if perms.finanzas.add_informeexterno %}<a data-dialogo-portal class="btn btn-outline-secondary" href="{% url 'finanzas:informe' %}{% if seleccionado %}?propiedad={{ propiedad.pk }}&amp;mes={{ mes|date:'Y-m' }}{% endif %}">Registrar informe del administrador externo</a>{% endif %}
       {% if perms.finanzas.add_reservaexterna %}<a data-dialogo-portal class="btn btn-outline-secondary" href="{% url 'finanzas:reserva' %}">Registrar reserva</a>{% endif %}
     </div>
   {% endif %}

@@ -2,6 +2,10 @@
 {% load static %}
 {% block scripts %}
   {{ block.super }}
+  {% if request.resolver_match.view_name == "finanzas:informe" %}
+    <link rel="stylesheet" href="{% static 'movimientos.css' %}">
+    <script defer src="{% static 'informe-externo.js' %}"></script>
+  {% endif %}
   {% if request.resolver_match.view_name == "finanzas:nuevo" %}
     <link rel="stylesheet" href="{% static 'movimientos.css' %}">
     <script defer src="{% static 'movimientos.js' %}"></script>
@@ -20,7 +24,7 @@
 {% block zona %}
 <article data-formulario-portal class="bg-white rounded-3">
   <header class="portal-dialogo-cabecera d-flex justify-content-between align-items-center gap-3">
-    <h1 id="titulo-portafolio" class="h5 mb-0">{% if request.resolver_match.view_name == "contratos:nuevo" %}Registrar contrato{% elif request.resolver_match.view_name == "contratos:version" %}Renovar contrato{% elif request.resolver_match.view_name == "inventario:bien" %}Agregar bien{% elif request.resolver_match.view_name == "inventario:incidencia" %}Registrar daño{% else %}{{ encabezado }}{% endif %}</h1>
+    <h1 id="titulo-portafolio" class="h5 mb-0">{% if request.resolver_match.view_name == "contratos:nuevo" %}Registrar contrato{% elif request.resolver_match.view_name == "contratos:version" %}Renovar contrato{% elif request.resolver_match.view_name == "inventario:bien" %}Agregar bien{% elif request.resolver_match.view_name == "inventario:incidencia" %}Registrar daño{% elif request.resolver_match.view_name == "finanzas:informe" %}Registrar informe del administrador externo{% else %}{{ encabezado }}{% endif %}</h1>
   </header>
   <form method="post" action="{{ request.get_full_path }}" enctype="multipart/form-data" class="panel-gestion"{% if request.resolver_match.view_name == "contratos:nuevo" %} data-registro-contrato data-revisar-contrato{% elif request.resolver_match.view_name == "contratos:version" %} data-renovacion data-revisar-contrato{% endif %}>
     {% csrf_token %}
@@ -48,6 +52,8 @@
         {% include "inventario/campos_dano.html" %}
       {% elif request.resolver_match.view_name == "finanzas:nuevo" %}
         {% include "finanzas/campos_movimiento.html" %}
+      {% elif request.resolver_match.view_name == "finanzas:informe" %}
+        {% include "finanzas/campos_informe.html" %}
       {% else %}
         {% include "portal/campos.html" %}
       {% endif %}
@@ -59,7 +65,7 @@
     {% endif %}
     <div class="portal-dialogo-pie d-flex justify-content-end gap-2">
       <a data-cancelar class="btn btn-outline-secondary" href="{{ volver }}">Cancelar</a>
-      <button class="btn {% if confirmar_eliminacion or confirmar_eliminar_movimiento %}btn-danger{% else %}btn-doma{% endif %}" type="submit">{% if confirmar_eliminacion or confirmar_eliminar_movimiento %}Confirmar eliminación{% elif encabezado == "Cerrar período mensual" %}Confirmar cierre{% elif request.resolver_match.view_name == "inventario:bien" %}Guardar bien{% elif request.resolver_match.view_name == "inventario:incidencia" %}Guardar daño{% elif request.resolver_match.view_name == "finanzas:nuevo" %}Guardar movimiento{% else %}Guardar{% endif %}</button>
+      <button class="btn {% if confirmar_eliminacion or confirmar_eliminar_movimiento %}btn-danger{% else %}btn-doma{% endif %}" type="submit">{% if confirmar_eliminacion or confirmar_eliminar_movimiento %}Confirmar eliminación{% elif encabezado == "Cerrar período mensual" %}Confirmar cierre{% elif request.resolver_match.view_name == "inventario:bien" %}Guardar bien{% elif request.resolver_match.view_name == "inventario:incidencia" %}Guardar daño{% elif request.resolver_match.view_name == "finanzas:nuevo" %}Guardar movimiento{% elif request.resolver_match.view_name == "finanzas:informe" %}Guardar informe{% else %}Guardar{% endif %}</button>
     </div>
   </form>
   {% if request.resolver_match.view_name == "inventario:bien" %}{% include "inventario/paneles_bien.html" %}{% endif %}

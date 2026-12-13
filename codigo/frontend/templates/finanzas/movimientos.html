@@ -2,6 +2,7 @@
 {% load static %}
 {% block scripts %}
   {{ block.super }}
+  <script defer src="{% static 'informe-externo.js' %}"></script>
   <link rel="stylesheet" href="{% static 'movimientos.css' %}">
   <script defer src="{% static 'movimientos.js' %}"></script>
   {% if user.rol == "administrador" %}<script defer src="{% static 'propietario-dialogos.js' %}"></script>{% endif %}
@@ -48,7 +49,7 @@
   {% if mostrar_informes %}
     <h2 class="h5 mt-4">Informes de administradores externos</h2>
     {% for informe in informes %}
-      <article class="panel-gestion mb-3">
+      <article class="panel-gestion mb-3" data-id-informe="{{ informe.pk }}" data-administrador="{{ informe.administrador }}">
         <h3 class="h6">{{ informe.administrador }}</h3>
         <p>Total informado USD {{ informe.monto_total|floatformat:"2g" }}</p>
         <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#informe-{{ informe.pk }}">Ver informe</button>
@@ -56,9 +57,9 @@
       <div class="modal fade" id="informe-{{ informe.pk }}" tabindex="-1" aria-labelledby="titulo-informe-{{ informe.pk }}" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
           <div class="modal-content">
-            <div class="modal-header"><h3 class="modal-title h5" id="titulo-informe-{{ informe.pk }}">Informe registrado</h3><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-header"><h3 class="modal-title h5" id="titulo-informe-{{ informe.pk }}">Informe registrado <small class="estado estado-libre">Solo lectura</small></h3><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
             <div class="modal-body">
-              <dl class="portal-datos portal-metrica mb-4">
+              <dl class="portal-datos portal-metrica resumen-informe mb-4">
                 <div><dt>Propiedad</dt><dd>{{ propiedad }}</dd></div>
                 <div><dt>Administrador externo</dt><dd>{{ informe.administrador }}</dd></div>
                 <div><dt>Período</dt><dd>{{ mes|date:"F Y"|capfirst }}</dd></div>
