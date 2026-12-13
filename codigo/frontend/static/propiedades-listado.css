@@ -1,0 +1,10 @@
+.tabla-propiedades {
+  min-width: 0;
+  border: 1px solid #e2dfe6;
+  border-radius: .85rem;
+  background: white;
+}
+.portafolio-contenido:has(.tabla-propiedades) { min-width: 0; }
+.tabla-propiedades thead { --bs-table-bg: var(--doma-lavanda); }
+.tabla-propiedades :is(th, td) { padding: .8rem 1rem; }
+.tabla-propiedades td a { display: inline-block; color: var(--doma-enfasis); margin-inline-end: .5rem; }
