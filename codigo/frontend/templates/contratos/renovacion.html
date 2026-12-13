@@ -1,0 +1,26 @@
+<section data-resumen-vigencia aria-label="Resumen del contrato">
+  <dl class="renovacion-fila">
+    <div><dt>Propiedad</dt><dd>{{ contrato.propiedad.nombre }}</dd></div>
+    <div><dt>Número de contrato</dt><dd>#{{ contrato.pk }}</dd></div>
+    <div><dt>Contraparte actual</dt><dd>{{ contrato.contraparte }}</dd></div>
+  </dl>
+  <dl class="renovacion-fila vigencia">
+    <div><dt>Vigencia actual</dt></div>
+    <div><dt>Fecha de inicio</dt><dd>{{ contrato.inicio|date:"d/m/Y" }}</dd></div>
+    <div><dt>Fecha de fin</dt><dd>{{ contrato.fin|date:"d/m/Y"|default:"Sin fecha de fin" }}</dd></div>
+  </dl>
+  <dl class="renovacion-fila vigencia propuesta">
+    <div><dt>Nueva vigencia</dt></div>
+    <div><dt>Fecha de inicio</dt><dd>{{ contrato.inicio|date:"d/m/Y" }}</dd></div>
+    <div><dt>Fecha de fin</dt><dd data-fin-renovado data-fin-actual="{{ contrato.fin|date:'d/m/Y'|default:'Sin fecha de fin' }}"></dd></div>
+  </dl>
+</section>
+<div class="contrato-campos">
+  {{ form.non_field_errors }}
+  <div>{{ form.nueva_fecha_fin.label_tag }}{{ form.nueva_fecha_fin }}{{ form.nueva_fecha_fin.errors }}
+    <small id="{{ form.nueva_fecha_fin.auto_id }}_helptext">{{ form.nueva_fecha_fin.help_text }}</small>
+  </div>
+  <div><label for="{{ form.documento.id_for_label }}">Nuevo contrato notarizado en PDF</label>
+    <div class="contrato-archivo">{{ form.documento }}{{ form.documento.errors }}<small>Formato PDF · Máximo 10 MB</small></div>
+  </div>
+</div>

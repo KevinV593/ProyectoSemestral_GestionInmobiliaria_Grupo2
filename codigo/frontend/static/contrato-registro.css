@@ -12,3 +12,17 @@
 @media (max-width: 520px) {
   .contrato-par, [data-registro-contrato] .portal-datos { grid-template-columns: 1fr; }
 }
+
+.renovacion-fila { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .75rem; margin: 0 0 1rem; }
+.renovacion-fila dt { font-size: .85rem; font-weight: 500; }
+.renovacion-fila dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
+.renovacion-fila.vigencia { padding: .85rem; border: 1px solid #e4daea; border-radius: .75rem; }
+.renovacion-fila.propuesta { display: none; background: #f5f1f8; }
+[data-renovacion]:has(.portal-datos:not([hidden])) .propuesta { display: grid; }
+[data-renovacion] .portal-dialogo-pie { margin-top: 1rem; }
+[data-renovacion] dd a { display: inline-block; margin-left: .75rem; }
+[data-renovacion] [hidden] { display: none; }
+@media (max-width: 480px) {
+  .renovacion-fila { grid-template-columns: 1fr; }
+  [data-renovacion] .portal-dialogo-pie { flex-wrap: wrap; }
+}

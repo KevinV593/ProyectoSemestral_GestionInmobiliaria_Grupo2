@@ -4,7 +4,7 @@ dialogo.setAttribute("aria-labelledby", "titulo-dialogo-portal");
 document.body.append(dialogo);
 
 function prepararRegistroContrato(formulario) {
-  const {propiedad, modalidad, documento, inicio, fin} = formulario.elements;
+  const {propiedad, modalidad, inicio, fin} = formulario.elements;
   const bloque = formulario.querySelector("[data-anticresis]");
   const actualizarModalidad = () => {
     bloque.hidden = modalidad.value !== "anticresis";
@@ -30,6 +30,9 @@ function prepararRegistroContrato(formulario) {
   inicio.addEventListener("input", actualizarVigencia);
   actualizarPropiedad();
   actualizarVigencia();
+}
+
+function validarArchivoContrato(documento) {
   documento.accept = ".pdf,application/pdf";
   documento.addEventListener("change", () => {
     const archivo = documento.files[0];
@@ -44,6 +47,8 @@ function prepararRevision(formulario) {
   if (!formulario) return;
   const registro = formulario.hasAttribute("data-registro-contrato");
   if (registro) prepararRegistroContrato(formulario);
+  const renovacion = formulario.hasAttribute("data-renovacion");
+  validarArchivoContrato(formulario.elements.documento);
   const cancelar = formulario.querySelector("[data-cancelar]");
   let urlPDF;
   function liberarPDF() {
@@ -55,7 +60,7 @@ function prepararRevision(formulario) {
   const titulo = formulario.previousElementSibling.querySelector("h1");
   const tituloOriginal = titulo.textContent;
   const pie = guardar.parentElement;
-  const edicion = [...formulario.children].filter((elemento) => elemento !== pie && elemento.type !== "hidden");
+  const edicion = [...formulario.children].filter((elemento) => elemento !== pie && !elemento.hasAttribute("data-resumen-vigencia") && elemento.type !== "hidden");
   const revision = document.createElement("dl");
   revision.className = "portal-datos mb-4";
   revision.hidden = true;
@@ -82,9 +87,14 @@ function prepararRevision(formulario) {
     if (!revision.hidden) return;
     evento.preventDefault();
     revision.replaceChildren();
+    if (renovacion) {
+      const fin = formulario.elements.nueva_fecha_fin.value;
+      const salida = formulario.querySelector("[data-fin-renovado]");
+      salida.textContent = fin ? fin.split("-").reverse().join("/") : salida.dataset.finActual;
+    }
     for (const etiqueta of campos) {
       const campo = etiqueta.control;
-      if (!campo || campo.disabled) continue;
+      if (!campo || campo.disabled || (renovacion && campo.name === "nueva_fecha_fin")) continue;
       let valor = campo.value;
       if (campo instanceof HTMLSelectElement) valor = campo.value && campo.selectedOptions[0]?.textContent;
       if (campo.type === "file") valor = campo.files[0]?.name;
@@ -96,7 +106,7 @@ function prepararRevision(formulario) {
       const dato = document.createElement("dd");
       nombre.textContent = etiqueta.textContent.replace(/:$/, "");
       dato.textContent = valor;
-      if (registro && campo.type === "file" && campo.files[0]) {
+      if (campo.type === "file" && campo.files[0]) {
         const enlace = document.createElement("a");
         urlPDF = URL.createObjectURL(campo.files[0].slice(0, campo.files[0].size, "application/pdf"));
         enlace.href = urlPDF;
@@ -111,9 +121,9 @@ function prepararRevision(formulario) {
     edicion.forEach((elemento) => { elemento.hidden = true; });
     revision.hidden = false;
     corregir.hidden = false;
-    if (registro) cancelar.hidden = true;
-    titulo.textContent = "Revisar datos del contrato";
-    guardar.textContent = "Confirmar y guardar";
+    cancelar.hidden = true;
+    titulo.textContent = renovacion ? "Revisar datos de la renovación" : "Revisar datos del contrato";
+    guardar.textContent = renovacion ? "Confirmar y guardar renovación" : "Confirmar y guardar";
     corregir.focus();
   });
 }
