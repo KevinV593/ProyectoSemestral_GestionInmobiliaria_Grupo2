@@ -1,24 +1,59 @@
-# PostgreSQL 17 para desarrollo local. Gunicorn y Apache se agregan en otra etapa.
+# Sistema completo en dos contenedores: "db" (PostgreSQL 17) y "web" (Django 5.2).
+# Un solo "docker compose up" levanta la base, aplica las migraciones y abre http://localhost:8000.
+# Los valores salen de .env; si no existe, se usan los de desarrollo indicados aquí.
 services:
   db:
     image: postgres:17
     container_name: doma_db
     restart: unless-stopped
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-doma}
+      POSTGRES_USER: ${POSTGRES_USER:-doma}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-doma}
       TZ: America/Guayaquil
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - doma_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  web:
+    build: .
+    image: doma_web
+    container_name: doma_web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-doma}
+      POSTGRES_USER: ${POSTGRES_USER:-doma}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-doma}
+      # Dentro de la red de Compose la base se llama "db" y escucha en 5432,
+      # sin importar el puerto que se publique en el equipo.
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      DJANGO_MEDIA_ROOT: /app/media
+      TZ: America/Guayaquil
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "127.0.0.1:${DJANGO_PORT:-8000}:8000"
+    volumes:
+      # El código se monta para que los cambios se vean sin reconstruir la imagen.
+      - .:/app
+      # PDF de contratos, comprobantes y facturas, y fotos subidas.
+      - doma_media:/app/media
+
 volumes:
   doma_pgdata:
+  doma_media:

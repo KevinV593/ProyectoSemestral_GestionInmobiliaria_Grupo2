@@ -62,7 +62,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# PostgreSQL 17 (servicio "db" de docker-compose.yml)
+# PostgreSQL 17 (servicio "db" de docker-compose.yml; dentro de Docker el host es "db")
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -92,7 +92,7 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]  # Bootstrap 5.3 local, fuentes, estilos e imágenes
-STATIC_ROOT = BASE_DIR / "static_files"  # destino de collectstatic (lo sirve Apache)
+STATIC_ROOT = BASE_DIR / "static_files"  # destino de collectstatic; en desarrollo Django sirve static/ directamente
 
 LOGIN_URL = "usuarios:iniciar_sesion"
 LOGIN_REDIRECT_URL = "inicio"

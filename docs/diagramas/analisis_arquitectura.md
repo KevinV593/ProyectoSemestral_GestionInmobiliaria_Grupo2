@@ -7,9 +7,9 @@ Fuente: `referencias/arquitectura_de_despliegue.jpg` (PROY-INM-2026-G2). Revisi�
 | Capa | Contenido |
 |---|---|
 | Frontend | Navegador (Chrome, Firefox, Brave). Plantillas HTML renderizadas por Django, con Bootstrap 5 como archivos estáticos locales. Seis módulos: Usuarios, Propiedades, Contratos, Inventario, Finanzas y Reportes |
-| Comunicación | Docker Compose con red interna. Navegador → Apache2 por HTTPS (VM: 8443 u 8080; producción prevista 80/443); Apache2 → Gunicorn (`web:8000`); Gunicorn → Django por WSGI; Django → PostgreSQL (`db:5432`) |
-| Backend | Contenedor `apache` (proxy inverso, termina HTTPS y sirve estáticos) y contenedor `web` (Gunicorn + Django 5.2). Django organizado en URLs/vistas, plantillas, seguridad y permisos (RNF-01: rol y titularidad), módulos, servicios de negocio en `services.py` (RN-01 a RN-12: comisión, utilidad y cierre), ORM y gestor de PDF (RNF-05) |
-| Datos | Contenedor `db` con PostgreSQL 17 y su volumen; volumen `static_files` (collectstatic, montado en solo lectura en Apache); volumen de PDF (contratos y comprobantes) al que solo se accede a través de Django |
+| Comunicación | Docker Compose con red interna. Navegador → Django por HTTP (`localhost:8000`, contenedor `web`); Django → PostgreSQL (`db:5432`). Sin Apache ni Gunicorn (decisión A-7) |
+| Backend | Contenedor `web` con Django 5.2 y su servidor propio (`runserver`), que también sirve los estáticos de `static/`. Al arrancar aplica las migraciones. Django organizado en URLs/vistas, plantillas, seguridad y permisos (RNF-01: rol y titularidad), módulos, servicios de negocio en `services.py` (RN-01 a RN-12: comisión, utilidad y cierre), ORM y gestor de PDF (RNF-05) |
+| Datos | Contenedor `db` con PostgreSQL 17 y su volumen `doma_pgdata`; volumen `doma_media` (PDF de contratos, comprobantes y facturas, y fotos subidas) al que solo se accede a través de Django. Ya no hay volumen `static_files` |
 | Entorno | VM de pruebas Ubuntu Server 22.04, Docker Engine y Compose, 1 vCPU, 1 GB de RAM, 25 GB de SSD |
 
 ## 2. Cómo encaja el modelo acordado
@@ -50,7 +50,7 @@ Archivos PDF: las columnas `*_ruta` del modelo serán `FileField` (guardan la ru
 5. **Roles.** La arquitectura usa Group y Permission; el modelo tenía una columna `rol`. Recomiendo un modelo de usuario propio con `cedula` y `rol`, y un grupo por rol para los permisos. El modelo de usuario propio tiene que existir antes de la primera migración.
 6. **RNF y RN.** La arquitectura cita RNF-01 a RNF-06 y RN-01 a RN-12, que no están en `referencias/`. ¿Me los pasas para revisar si cambian algo del modelo?
 7. **Zona horaria.** La fecha efectiva de la titularidad y la terminación del contrato son «el día de la confirmación». Hay que fijar `TIME_ZONE = "America/Guayaquil"` y `USE_TZ = True`.
-8. **Memoria de la VM.** Con 1 GB de RAM corren PostgreSQL, Gunicorn y Apache a la vez. Conviene 2 workers de Gunicorn y una configuración pequeña de PostgreSQL.
+8. **Memoria de la VM.** Con 1 GB de RAM corren PostgreSQL y Django. Con la decisión A-7 ya no hay Gunicorn ni Apache, así que la memoria alcanza mejor; conviene una configuración pequeña de PostgreSQL.
 9. **Bootstrap local.** Para cambiar colores sin compilar Sass basta un `custom.css` que redefina las variables CSS de Bootstrap 5.3 (`--bs-primary`, etc.). Si quieres cambiar más cosas, se instala con npm y se compila el Sass.
 10. **«Seis pantallas».** La tarjeta de Bootstrap dice que «las seis pantallas» usan su CSS y JS; parece referirse a los seis módulos.
 
@@ -64,3 +64,18 @@ Archivos PDF: las columnas `*_ruta` del modelo serán `FileField` (guardan la ru
 | A-4 | Los RNF y las RN no se consideran por ahora. |
 | A-5 | Usuario propio de Django con `cedula` y `rol`, y un grupo de Django por rol (Administrador, Propietario, Contador) con sus permisos. Al guardar el usuario, el sistema lo deja solo en el grupo de su rol, para que rol y grupo no se contradigan. |
 | A-6 | El usuario inicia sesión con su cédula y contraseña (`USERNAME_FIELD = "cedula"`); el correo queda como dato único. |
+| A-7 | Se quitan Apache y Gunicorn. El sistema corre en dos contenedores de Docker Compose: `web` (Django 5.2 con `runserver`) y `db` (PostgreSQL 17). Un solo `docker compose up` levanta la base, aplica las migraciones y abre `http://localhost:8000`, sin instalar Python. El entorno de referencia sigue siendo la VM Ubuntu Server 22.04, aunque cada integrante puede usar cualquier equipo con Docker (Windows, Fedora…). |
+
+## 5. Cambios en el diagrama de despliegue por la decisión A-7
+
+`arquitectura_de_despliegue.jpg` todavía muestra Apache y Gunicorn. Al redibujarlo:
+
+1. **Capa backend:** quitar el contenedor `apache` y la caja de Gunicorn. El contenedor `web` queda solo con Django 5.2 («servidor de Django, `runserver`, puerto 8000»).
+2. **Flecha ①:** va directo del navegador a `web:8000` por HTTP (ya no «HTTPS · 443»).
+3. **Flecha ②:** los CSS/JS de Bootstrap los sirve Django desde `static/`; sale del contenedor `web`.
+4. **Flecha ③ y volumen `static_files`:** se eliminan (no hay `collectstatic` ni Apache que lo lea).
+5. **Capa de comunicación:** quitar «Navegador ↔ Apache2», «HTTP · Apache2 → Gunicorn», «WSGI · Gunicorn → Django» y «Archivos · Apache2 → static_files». Agregar «HTTP · Navegador ↔ Django: ① páginas y ② CSS/JS, destino `localhost:8000`». Se mantienen «SQL · ORM ↔ PostgreSQL (`db:5432`)» y «Archivos · Gestor ↔ volumen».
+6. **Capa de datos:** el «Volumen de PDFs» pasa a ser volumen `doma_media` (PDF y fotos subidas), conectado solo a Django. El volumen de PostgreSQL pasa a llamarse `doma_pgdata`.
+7. **Entorno:** se mantiene «VM de pruebas · Ubuntu Server 22.04 · Docker Engine y Docker Compose · 1 vCPU · 1 GB RAM · 25 GB SSD».
+
+Resultado: dos contenedores (`web` y `db`) en la red interna de Compose y dos volúmenes (`doma_pgdata` y `doma_media`).
