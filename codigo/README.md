@@ -24,100 +24,83 @@ El diseño está en `../diseno/modelo_datos_incremento_1.html` (o `.md`) y el di
 Las reglas que garantiza PostgreSQL están en las migraciones `*/migrations/0002_reglas_sql.py`
 (triggers, secuencias y referencias compuestas) y en los `Meta.constraints` de cada modelo.
 
-## Levantar en Linux (Fedora)
+## Levantar el sistema con Docker
 
-Una sola vez, instala Git, Python y Docker (guía oficial: https://docs.docker.com/engine/install/fedora/):
+El sistema corre en dos contenedores: `db` (PostgreSQL 17) y `web` (Django 5.2). No hace falta instalar
+Python: solo Git y Docker. Al levantarse, `web` espera a que la base esté lista, aplica las migraciones y
+abre el sistema en http://localhost:8000.
 
-```bash
-sudo dnf install -y git gh python3 dnf-plugins-core
-sudo dnf config-manager addrepo --from-repofile=https://download.docker.com/linux/fedora/docker-ce.repo
-sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-sudo systemctl enable --now docker
-sudo usermod -aG docker $USER   # cierra sesión y vuelve a entrar para usar docker sin sudo
-```
+### 1. Instalar Docker (una sola vez)
 
-Clona el repositorio (el repo es privado: `gh auth login` te pide iniciar sesión en GitHub):
+- **Windows:** instala Docker Desktop (https://docs.docker.com/desktop/setup/install/windows-install/) y
+  ábrelo antes de usar `docker`.
+- **Ubuntu 22.04:** guía oficial https://docs.docker.com/engine/install/ubuntu/
+- **Fedora:**
+
+  ```bash
+  sudo dnf install -y git gh dnf-plugins-core
+  sudo dnf config-manager addrepo --from-repofile=https://download.docker.com/linux/fedora/docker-ce.repo
+  sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  sudo systemctl enable --now docker
+  sudo usermod -aG docker $USER   # cierra sesión y vuelve a entrar para usar docker sin sudo
+  ```
+
+### 2. Clonar el repositorio
+
+El repo es privado: `gh auth login` te pide iniciar sesión en GitHub.
 
 ```bash
 gh auth login
-gh repo clone KevinV593/doma_final
-cd doma_final/codigo
+gh repo clone KevinV593/ProyectoSemestral_GestionInmobiliaria_Grupo2
+cd ProyectoSemestral_GestionInmobiliaria_Grupo2/codigo
 ```
 
-Luego, dentro de `codigo`:
+### 3. Configurar (opcional, recomendado)
+
+Copia `.env.example` como `.env` y cambia `DJANGO_SECRET_KEY` y `POSTGRES_PASSWORD`. Si no creas `.env`,
+se usan valores de desarrollo (usuario, base y contraseña `doma`).
 
 ```bash
-cp .env.example .env && nano .env      # cambia DJANGO_SECRET_KEY y POSTGRES_PASSWORD
-docker compose up -d db
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py test                  # debe terminar con OK
-python manage.py createsuperuser
-python manage.py runserver
+cp .env.example .env            # Windows: Copy-Item .env.example .env
 ```
 
-Cada vez que se fusione un cambio nuevo: `git pull` en la carpeta del repo y luego
-`source .venv/bin/activate && python manage.py migrate`.
+Cambia la contraseña **antes** del primer `docker compose up`: PostgreSQL la fija al crear su volumen.
+Si el puerto 5432 u 8000 ya está ocupado en tu equipo, cambia `POSTGRES_PORT` o `DJANGO_PORT` en `.env`.
 
-## Levantar la base en Windows (PowerShell)
+### 4. Levantar
 
-Abre PowerShell en esta carpeta (`codigo`).
+Dentro de `codigo` (igual en Linux y en PowerShell):
 
-1. Crea el archivo de configuración y cambia la contraseña:
+```bash
+docker compose up -d --build
+docker compose exec web python manage.py createsuperuser   # solo la primera vez
+```
 
-   ```powershell
-   Copy-Item .env.example .env
-   notepad .env
-   ```
+- Pantalla de acceso: http://localhost:8000/iniciar-sesion/
+- Panel técnico de Django (solo superusuario): http://localhost:8000/admin/. Las cuentas de propietarios se
+  activan desde el módulo «Propietarios» del sistema.
 
-2. Levanta PostgreSQL 17:
+### Comandos útiles
 
-   ```powershell
-   docker compose up -d db
-   docker compose ps
-   ```
+| Para | Comando |
+|---|---|
+| Ver si los dos contenedores están arriba | `docker compose ps` |
+| Ver los mensajes de Django | `docker compose logs -f web` |
+| Correr las pruebas (deben terminar con `OK`) | `docker compose exec web python manage.py test` |
+| Detener sin borrar datos | `docker compose down` |
+| Después de un `git pull` | `docker compose up -d --build` (vuelve a aplicar las migraciones) |
 
-   Si ya tienes otro contenedor de PostgreSQL usando el puerto 5432, cambia `POSTGRES_PORT=5433` en `.env`
-   y vuelve a ejecutar el comando. Si prefieres usar tu contenedor existente, pon en `.env` su usuario,
-   contraseña, base y puerto, y salta este paso. Ese usuario necesita permiso para crear bases (las
-   pruebas crean una base temporal) y para crear las extensiones `btree_gist` y `unaccent`.
+Los cambios en el código se ven al guardar, sin reconstruir: la carpeta `codigo` está montada en el
+contenedor. Solo hace falta `--build` si cambia `requirements.txt`.
 
-3. Crea el entorno virtual e instala las dependencias:
+Los datos viven en dos volúmenes de Docker: `doma_pgdata` (la base) y `doma_media` (PDF y fotos subidas).
+`docker compose down -v` **borra los dos**; úsalo solo si quieres empezar de cero.
 
-   ```powershell
-   py -3.12 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   ```
+### Sin Docker para Django (opcional)
 
-   Si PowerShell no deja activar el entorno, ejecuta una vez
-   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
-
-4. Crea las tablas y los grupos:
-
-   ```powershell
-   python manage.py migrate
-   ```
-
-5. Comprueba las reglas (pruebas que intentan romperlas):
-
-   ```powershell
-   python manage.py test
-   ```
-
-   Debe terminar con `OK`.
-
-6. Crea tu usuario administrador (pide cédula de 10 dígitos, correo, nombres y apellidos):
-
-   ```powershell
-   python manage.py createsuperuser
-   python manage.py runserver
-   ```
-
-   - Pantalla de acceso: http://127.0.0.1:8000/iniciar-sesion/
-   - Panel técnico de Django (solo superusuario): http://127.0.0.1:8000/admin/. Las cuentas de propietarios se activan desde el módulo «Propietarios» del sistema.
+Si prefieres correr Django en tu equipo, levanta solo la base con `docker compose up -d db`, crea un
+entorno virtual con Python 3.12, instala `requirements.txt` y usa `python manage.py migrate` y
+`python manage.py runserver` como siempre (con `POSTGRES_HOST=localhost` en `.env`).
 
 ## Acceso y registro
 
@@ -168,10 +151,10 @@ propiedades) se harán en la aplicación, junto con las pantallas.
 
 ## Datos de demostración
 
-Con la base migrada y un Administrador creado (`python manage.py createsuperuser`):
+Con el sistema levantado y un Administrador creado:
 
 ```
-python manage.py cargar_demo
+docker compose exec web python manage.py cargar_demo
 ```
 
 Crea 4 propietarios (más uno pendiente de activar), 2 administradores externos y 10 propiedades con distintos
@@ -179,4 +162,4 @@ escenarios: renta fija, renta temporal con comisiones liquidadas y meses cerrado
 antes de tiempo, renovación con entrega de bienes, incidencias pagadas por el inquilino y por el propietario,
 incidencia anulada, bien retirado, contrato programado, propiedad dada de baja y cambio de titular.
 Al terminar muestra las cédulas y la contraseña de las cuentas de demostración. Si los datos ya existen, no hace
-nada. Las fechas son de 2026; para empezar de cero, recrea la base de Docker.
+nada. Las fechas son de 2026; para empezar de cero, recrea la base de Docker (`docker compose down -v`, que también borra los PDF y fotos).
