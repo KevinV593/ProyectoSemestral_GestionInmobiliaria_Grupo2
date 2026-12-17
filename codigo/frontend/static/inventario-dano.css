@@ -1,6 +1,0 @@
-.dano-campos { display: grid; gap: .85rem; padding-bottom: 1rem; }
-.dano-contexto, .instalaciones { padding: .9rem; border: 1px solid #e4daea; border-radius: .7rem; background: #f5f1f8; }
-.dano-fila { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-.dano-campos label { display: block; font-size: .9rem; }
-.dano-campos [hidden] { display: none; }
-@media (max-width: 540px) { .dano-fila { grid-template-columns: 1fr; } }
