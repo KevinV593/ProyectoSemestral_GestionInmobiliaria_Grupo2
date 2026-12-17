@@ -1,52 +1,182 @@
-# Doma
+# Sistema web de gestión inmobiliaria · Base de datos del incremento 1
 
-Monolito modular Django 5.2 con PostgreSQL 17 y plantillas HTML. Docker Compose ejecuta Apache2, Gunicorn y PostgreSQL. Apache publica el sitio de prueba en la interfaz local y sirve los estáticos que Django reúne con `collectstatic`.
+Proyecto Django 5.2 con PostgreSQL 17. Contiene la base de datos (modelos, usuario propio con cédula y rol,
+grupos por rol, migraciones con las reglas de integridad y pruebas) y la pantalla de acceso: iniciar sesión con
+cédula y registro de Propietarios.
 
-## Montaje local
+El diseño está en `../diseno/modelo_datos_incremento_1.html` (o `.md`) y el diagrama en
+`../diseno/diagrama_er_incremento_1.pdf`.
 
-Desde la carpeta `codigo/`, con Docker Desktop o Docker Engine en ejecución, copia `.env.example` a `.env` si todavía no existe y define valores aleatorios y distintos para `DJANGO_SECRET_KEY` y `POSTGRES_PASSWORD`. Git ignora ese archivo. El puerto local predeterminado es 8080.
+## Estructura
 
-```powershell
-docker compose config --quiet
-docker compose up --build -d --wait
-docker compose exec web python manage.py createsuperuser
+| Carpeta | Contenido |
+|---|---|
+| `config/` | Configuración (PostgreSQL desde `.env`, zona horaria America/Guayaquil, español de Ecuador) |
+| `usuarios/` | Usuario propio (inicia sesión con cédula), roles y grupos Administrador, Propietario y Contador |
+| `propiedades/` | Propiedad (código CAS-001, DEP-001, LOC-001) y titularidad |
+| `contratos/` | Inquilino, administrador externo, contrato y versión de contrato |
+| `inventario/` | Inventario, zona, bien e incidencia |
+| `finanzas/` | Período mensual, movimiento y liquidación de comisión |
+| `comun/` | Expresiones de PostgreSQL y datos de apoyo para las pruebas |
+| `templates/` | Plantillas HTML (Django las renderiza en el servidor) |
+| `static/` | Bootstrap 5.3 instalado localmente (`static/vendor/bootstrap`), fuente DM Sans, `css/doma.css` con los colores e imágenes |
+
+Las reglas que garantiza PostgreSQL están en las migraciones `*/migrations/0002_reglas_sql.py`
+(triggers, secuencias y referencias compuestas) y en los `Meta.constraints` de cada modelo.
+
+## Levantar en Linux (Fedora)
+
+Una sola vez, instala Git, Python y Docker (guía oficial: https://docs.docker.com/engine/install/fedora/):
+
+```bash
+sudo dnf install -y git gh python3 dnf-plugins-core
+sudo dnf config-manager addrepo --from-repofile=https://download.docker.com/linux/fedora/docker-ce.repo
+sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo usermod -aG docker $USER   # cierra sesión y vuelve a entrar para usar docker sin sudo
 ```
 
-- `config --quiet` valida la configuración sin imprimir las variables.
-- `up --build -d --wait` construye la aplicación, levanta los servicios, aplica las migraciones y prepara los estáticos.
-- `createsuperuser` pide el correo, la cédula y la contraseña de un administrador. Para pruebas, usa datos ficticios.
+Clona el repositorio (el repo es privado: `gh auth login` te pide iniciar sesión en GitHub):
 
-Abre [Doma](http://127.0.0.1:8080/acceso/) o el [administrador de Django](http://127.0.0.1:8080/admin/). Desde el administrador puedes crear usuarios con rol Propietario, dar de alta propiedades ficticias y registrar sus titularidades.
-
-Los administradores con permisos de alta y edición también pueden registrar y editar los datos generales de los inmuebles desde [Propiedades en Doma](http://127.0.0.1:8080/propiedades/). Cada propietario puede consultar la ficha de sus inmuebles vigentes.
-
-## Verificación
-
-```powershell
-docker compose exec web python manage.py check
-docker compose exec web python manage.py makemigrations --check --dry-run
-docker compose exec web python manage.py test
+```bash
+gh auth login
+gh repo clone KevinV593/doma_final
+cd doma_final/codigo
 ```
 
-Los comandos comprueban la configuración de Django, la correspondencia entre modelos y migraciones, y el flujo de acceso con datos ficticios en una base de prueba. El listado de «Mis propiedades» cubre RF-02 y muestra el estado requerido por RF-03. El control por rol y titularidad se aplica en el servidor (RNF-01).
+Luego, dentro de `codigo`:
 
-El acceso y el listado se basan visualmente en el prototipo de Figma. La ilustración y el logotipo se sirven desde `frontend/static/imagenes/`.
+```bash
+cp .env.example .env && nano .env      # cambia DJANGO_SECRET_KEY y POSTGRES_PASSWORD
+docker compose up -d db
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py test                  # debe terminar con OK
+python manage.py createsuperuser
+python manage.py runserver
+```
 
-## Operación del administrador
+Cada vez que se fusione un cambio nuevo: `git pull` en la carpeta del repo y luego
+`source .venv/bin/activate && python manage.py migrate`.
 
-- **Propiedades** permite gestionar datos generales, estado y titularidades. La ficha conserva el historial de cambios.
-- **Contratos** permite cargar contratos notarizados y versiones en PDF, consultar el historial y registrar la inspección y devolución de anticresis.
-- **Inventario** permite vincular un inventario a un contrato, registrar zonas y bienes valorizados y adjuntar facturas a incidencias.
-- **Movimientos** permite registrar ingresos y egresos y consultar por inmueble y mes. Los informes y reservas de administradores externos se capturan manualmente y se mantienen como respaldo separado de los movimientos para evitar duplicar importes.
-- **Comisiones** aplica la tasa configurada a la suma de ingresos brutos facturados del inmueble en el mes. Los ingresos se registran con la fecha de la factura. Los informes externos se mantienen como respaldo y no se suman a la base.
-- **Reportes** permite consultar la utilidad mensual, exportar CSV, PDF o Excel y cerrar el período. El cierre guarda quién lo realizó y congela los totales.
+## Levantar la base en Windows (PowerShell)
 
-El portal exige permisos de Django para cada operación. Los PDF se guardan en el volumen privado y se descargan mediante vistas autenticadas.
+Abre PowerShell en esta carpeta (`codigo`).
 
-## Operación del propietario
+1. Crea el archivo de configuración y cambia la contraseña:
 
-El propietario puede consultar sus inmuebles de titularidad vigente, contratos, inventario, movimientos, comisiones aplicadas y reportes. Las exportaciones y descargas usan los mismos límites de titularidad. Desde «Nueva propiedad» puede registrar el inmueble y adjuntar su contrato en un mismo flujo. El contrato es opcional y también se puede registrar después desde «Contratos» para un inmueble propio. El alta de la propiedad registra automáticamente su titularidad. Las demás operaciones de escritura y cierre mensual requieren los permisos correspondientes. La configuración y el cálculo de comisiones corresponden al administrador.
+   ```powershell
+   Copy-Item .env.example .env
+   notepad .env
+   ```
 
-## Operación del contador
+2. Levanta PostgreSQL 17:
 
-Al iniciar sesión, el contador entra al consolidado financiero del mes actual. Puede cambiar de período, consultar reportes por inmueble, revisar movimientos, comisiones e informes externos y descargar los comprobantes y respaldos financieros existentes. Su acceso es de solo lectura. Las altas, los cambios, los cierres y la exportación de reportes requieren otro rol autorizado.
+   ```powershell
+   docker compose up -d db
+   docker compose ps
+   ```
+
+   Si ya tienes otro contenedor de PostgreSQL usando el puerto 5432, cambia `POSTGRES_PORT=5433` en `.env`
+   y vuelve a ejecutar el comando. Si prefieres usar tu contenedor existente, pon en `.env` su usuario,
+   contraseña, base y puerto, y salta este paso. Ese usuario necesita permiso para crear bases (las
+   pruebas crean una base temporal) y para crear las extensiones `btree_gist` y `unaccent`.
+
+3. Crea el entorno virtual e instala las dependencias:
+
+   ```powershell
+   py -3.12 -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+
+   Si PowerShell no deja activar el entorno, ejecuta una vez
+   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+4. Crea las tablas y los grupos:
+
+   ```powershell
+   python manage.py migrate
+   ```
+
+5. Comprueba las reglas (pruebas que intentan romperlas):
+
+   ```powershell
+   python manage.py test
+   ```
+
+   Debe terminar con `OK`.
+
+6. Crea tu usuario administrador (pide cédula de 10 dígitos, correo, nombres y apellidos):
+
+   ```powershell
+   python manage.py createsuperuser
+   python manage.py runserver
+   ```
+
+   - Pantalla de acceso: http://127.0.0.1:8000/iniciar-sesion/
+   - Panel técnico de Django (solo superusuario): http://127.0.0.1:8000/admin/. Las cuentas de propietarios se activan desde el módulo «Propietarios» del sistema.
+
+## Acceso y registro
+
+- Se inicia sesión con cédula y contraseña.
+- «Registrar» crea una cuenta con rol Propietario y **inactiva**. El Administrador la activa en el panel
+  (Usuarios → marcar «Activo»). Mientras no esté activa, el login muestra «Tu cuenta todavía no está activa».
+- Las cuentas de Administrador y Contador las crea el Administrador desde el panel.
+- Para cambiar colores, edita las variables al inicio de `static/css/doma.css` (por ejemplo `--doma-morado`).
+- La ilustración y el logo de `static/img/` se recortaron de tu diseño de referencia; puedes reemplazarlos
+  por los archivos originales con el mismo nombre.
+
+## Listado de propiedades (`/propiedades/`)
+
+- Al iniciar sesión, el Administrador y el Propietario entran directo al listado. El Contador no tiene acceso todavía.
+- **Administrador** («Propiedades»): todas las propiedades activas. Filtra por estado, tipo y propietario.
+- **Propietario** («Mis propiedades»): solo las activas de las que es titular vigente (RF-09). No ve la columna
+  ni el filtro de propietario.
+- **Estado** = modalidad del contrato vigente hoy (Renta fija, Renta temporal, Anticresis) o «Libre» si no hay contrato vigente.
+- La búsqueda no distingue mayúsculas ni tildes: código, dirección, identificador de unidad y nombre del titular.
+- Vista de tabla o de tarjetas con `?vista=tabla` / `?vista=tarjetas`. «Ver detalle» abre la ficha de solo lectura (RF-10).
+- «Nueva propiedad» y los módulos del menú (Contratos, Inventario…) se ven deshabilitados hasta construirlos.
+
+## Revisar la base directamente
+
+```powershell
+docker compose exec db psql -U doma -d doma -c "\dt"
+```
+
+O conecta pgAdmin a `localhost`, puerto de `.env`, con el usuario y la contraseña de `.env`.
+
+## Reglas principales y dónde están
+
+| Regla | Dónde |
+|---|---|
+| Código CAS/DEP/LOC correlativo por tipo; código y tipo no cambian | trigger y secuencias en `propiedades/migrations/0002_reglas_sql.py` |
+| Un solo titular vigente, sin solapes; el titular es Propietario | restricciones de `Titularidad` + trigger |
+| Los registros de una titularidad anterior solo se consultan (RF-18) | función `proteger_titularidad_anterior()` usada en versiones, incidencias y movimientos |
+| Un inventario por propiedad; zona del mismo inventario; borrar zona deja el bien sin zona | restricciones de `Inventario` y `Bien` + referencia compuesta |
+| Contratos sin superposición; una contraparte según el tipo; porcentaje 20/25/30 solo con administrador externo | restricciones de `Contrato` |
+| Versiones en orden; la renovación actualiza la fecha de fin | triggers en `contratos/migrations/0002_reglas_sql.py` |
+| Incidencia: bien de la misma propiedad y versión según la fecha; bien con incidencias no se borra | trigger + `on_delete=PROTECT` |
+| Movimiento en el período de su mes; fecha no anterior a la titularidad; reglas del cobro de alquiler | triggers en `finanzas/migrations/0002_reglas_sql.py` |
+| Período cerrado: nada cambia ni se reabre; no se cierra con comisiones pendientes | triggers `finanzas_proteger_registro_mensual` y `finanzas_proteger_cierre` |
+| Cambios en cobros o en el porcentaje dejan la liquidación pendiente de recálculo | triggers en finanzas |
+
+Las reglas que dependen del usuario conectado (qué rol puede hacer qué, y que el Propietario solo vea sus
+propiedades) se harán en la aplicación, junto con las pantallas.
+
+## Datos de demostración
+
+Con la base migrada y un Administrador creado (`python manage.py createsuperuser`):
+
+```
+python manage.py cargar_demo
+```
+
+Crea 4 propietarios (más uno pendiente de activar), 2 administradores externos y 10 propiedades con distintos
+escenarios: renta fija, renta temporal con comisiones liquidadas y meses cerrados, anticresis, contrato terminado
+antes de tiempo, renovación con entrega de bienes, incidencias pagadas por el inquilino y por el propietario,
+incidencia anulada, bien retirado, contrato programado, propiedad dada de baja y cambio de titular.
+Al terminar muestra las cédulas y la contraseña de las cuentas de demostración. Si los datos ya existen, no hace
+nada. Las fechas son de 2026; para empezar de cero, recrea la base de Docker.
